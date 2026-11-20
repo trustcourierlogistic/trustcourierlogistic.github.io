@@ -3191,14 +3191,15 @@
       const r = IS_STAFF ? await authApi('staff_dashboard', Object.assign({days, refresh: refresh === true}, staffQ())) : await authApi('client_dashboard', {days, refresh: refresh === true});
       if(!r.ok){ info.innerHTML = '<p class="adm-empty">Data load nahi ho saka.</p>'; return; }
       const c = r.client, s = r.summary, o = r.overall;
-      DASH = {rows: r.rows || [], days};
+      DASH = r.rows ? {rows: r.rows, days} : null;
       const row = (k, v) => `<div><small>${esc(k)}</small><b>${esc(v) || '—'}</b></div>`;
       info.innerHTML = IS_STAFF ? `<div class="cd-grid">${row('Office login', staffSel.length + ' brands chune hue')}${row('Brands', STAFF_BRANDS.filter(b => staffSel.includes(b.id)).map(b => b.brand).join(', '))}</div>`
         : `<div class="cd-grid">${row('Client', c.brand || c.name)}${row('Client ID', c.id)}${row('Phone', c.phone)}${row('Email', c.email)}
         ${row('Bank', c.bankName)}${row('Account Title', c.accountTitle)}${row('Account / IBAN', c.accountNumber)}</div>`;
       if(refresh === true) dropOrders();
       dayBox(document.getElementById('cdDay'), async d => { const r = await getOrders(); return r.ok ? r.orders.filter(o => String(o.date || '').slice(0, 10) === d) : null; });
-      const stat = (label, value, cls, note, go) => `<div class="adm-stat ${cls||''}${go ? ' cd-link' : ''}"${go ? ` data-go="${go}" role="button" tabindex="0"` : ''}><small>${esc(label)}</small><b>${value}</b>${note ? `<em>${esc(note)}</em>` : ''}</div>`;
+      // card lists need the orders from the server; an older backend sends none, so those cards stay plain
+      const stat = (label, value, cls, note, go) => { if(go && go !== 'Un-Dispatched Orders' && !DASH) go = ''; return `<div class="adm-stat ${cls||''}${go ? ' cd-link' : ''}"${go ? ` data-go="${go}" role="button" tabindex="0"` : ''}><small>${esc(label)}</small><b>${value}</b>${note ? `<em>${esc(note)}</em>` : ''}</div>`; };
       const period = days ? `Pichle ${days} din` : 'Shuru se ab tak';
       stats.innerHTML = stat('Total Orders', s.total, '', period, 'Total Orders') + stat('Delivered', s.delivered, 'green', period, 'Delivered Orders') + stat('Returned', s.returned, 'red', period, 'Returned Orders')
         + stat('In Transit', s.inTransit, 'gold', 'Raste me orders', 'In Transit Orders') + stat('Un-Dispatched', o.undispatched, 'red', 'Book hain, courier ne nahi uthaye — click karein', 'Un-Dispatched Orders')
