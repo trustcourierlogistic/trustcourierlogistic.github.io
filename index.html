@@ -1371,7 +1371,7 @@
     document.getElementById('site').classList.add('hidden');
     document.getElementById('login').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
-    IS_STAFF = false; STAFF_BRANDS = []; dropOrders();
+    IS_STAFF = false; STAFF_BRANDS = []; dropOrders(); DASH = null;
     document.getElementById('staffBar').classList.add('hidden');
     go('dashboard');
     if(user.role === 'Staff') startStaff().then(() => loadClientDashboard()); else loadClientDashboard();
@@ -1601,7 +1601,7 @@
 
   /* ---------- staff (office) mode: one login for every active brand ----------
    * The chips at the top choose the brands; every list, dashboard, airway bill and load sheet follows them. */
-  let IS_STAFF = false, STAFF_BRANDS = [], staffSel = [], curPage = 'dashboard', staffFormBrand = '';
+  let IS_STAFF = false, STAFF_BRANDS = [], staffSel = [], curPage = 'dashboard', staffFormBrand = '', DASH = null;
   const staffQ = () => ({clientIds: staffSel});
   const ordersCache = {};
   // orders of this brand (or of the chosen brands); kept 20 s so moving between pages doesn't wait for the server again
@@ -1634,7 +1634,7 @@
       + STAFF_BRANDS.map(b => `<label class="sb-chip"><input type="checkbox" class="sbOne" value="${esc(b.id)}" ${staffSel.includes(b.id) ? 'checked' : ''}> ${esc(b.brand)}</label>`).join('');
     const apply = () => {
       try{ localStorage.setItem('tclStaffBrands', JSON.stringify(staffSel)); }catch(e){}
-      renderStaffBar();
+      renderStaffBar(); DASH = null;
       if(curPage === 'dashboard') loadClientDashboard(); else go(curPage);
     };
     document.getElementById('sbAll').onchange = e => { staffSel = e.target.checked ? STAFF_BRANDS.map(b => b.id) : STAFF_BRANDS.slice(0, 1).map(b => b.id); apply(); };
@@ -1649,6 +1649,7 @@
   const section = {
     'Create Order':'Cash on Delivery','Cancel Order':'Cash on Delivery','Order Logs':'Cash on Delivery','Airway Bills':'Cash on Delivery','Generate Load Sheet':'Cash on Delivery',
     'Again Airway Bill':'Cash on Delivery','Un-Dispatched Orders':'Cash on Delivery',
+    'Total Orders':'Dashboard','Delivered Orders':'Dashboard','Returned Orders':'Dashboard','In Transit Orders':'Dashboard','Payment Pending Orders':'Dashboard','Payment Settled Orders':'Dashboard',
     'Load Sheet Logs':'Cash on Delivery','Cash Payment Receipts (CPR)':'Cash on Delivery','New Packaging Request':'Cash on Delivery','Packaging Logs':'Cash on Delivery',
     'Finance Report':'Cash on Delivery','Shopify Orders':'Setting',
     'Courier Delivery Check':'Delivery Ratio','Cities Delivery Check':'Delivery Ratio','Product Delivery Check':'Delivery Ratio'
@@ -1718,6 +1719,12 @@
       <div style="text-align:right;margin-top:16px"><button class="btn btn-gold" id="pgPrint">Download AWB PDF</button></div></div>`,
     'Un-Dispatched Orders': () => `<div class="card"><p class="pg-note">Yeh orders courier par book hain lekin abhi courier ne pick nahi kiye. Slip gum ho gayi ho to select kar ke dobara print karein.</p><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
       <div style="text-align:right;margin-top:16px"><button class="btn btn-gold" id="pgPrint">Download AWB PDF</button></div></div>`,
+    'Total Orders': () => DASH_PAGE(),
+    'Delivered Orders': () => DASH_PAGE(),
+    'Returned Orders': () => DASH_PAGE(),
+    'In Transit Orders': () => DASH_PAGE(),
+    'Payment Pending Orders': () => DASH_PAGE(),
+    'Payment Settled Orders': () => DASH_PAGE(),
     'Generate Load Sheet': () => `<div class="card"><p class="pg-note">Courier chunein — us ke saare booked orders khud select ho jayenge (chahein to kuch hata dein). Phir Generate dabayein; yeh orders Airway Bills list se hat jayenge.</p>
       <div class="ol-filter"><div class="co-field"><label>Courier</label><select class="input" id="lsCourier"><option value="">— Courier chunein —</option><option>PostEx</option><option>CityLine</option></select></div><div class="co-field"><label>&nbsp;</label><small class="co-hint" id="lsCount"></small></div></div><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
       <div style="text-align:right;margin-top:16px"><button class="btn btn-gold" id="pgLoad">Generate Load Sheet</button></div></div>`,
@@ -1785,6 +1792,12 @@
     'Airway Bills': () => loadOrdersPage('awb'),
     'Again Airway Bill': () => loadOrdersPage('again'),
     'Un-Dispatched Orders': () => loadOrdersPage('undispatched'),
+    'Total Orders': () => loadDashList('Total Orders'),
+    'Delivered Orders': () => loadDashList('Delivered Orders'),
+    'Returned Orders': () => loadDashList('Returned Orders'),
+    'In Transit Orders': () => loadDashList('In Transit Orders'),
+    'Payment Pending Orders': () => loadDashList('Payment Pending Orders'),
+    'Payment Settled Orders': () => loadDashList('Payment Settled Orders'),
     'Generate Load Sheet': () => loadOrdersPage('loadsheet'),
     'Load Sheet Logs': () => loadLoadSheetLogs(),
     'Cash Payment Receipts (CPR)': () => loadCprPage(),
@@ -3139,6 +3152,36 @@
     box.querySelector('button').onclick = () => { inp.value = today(); draw(); };
     draw();
   }
+  /* ---------- dashboard card lists: the same orders the card counted (sent with the dashboard, so no wait) ---------- */
+  const DASH_PAGE = () => `<div class="card"><div class="ol-filter"><div class="co-field"><label>Search</label><input class="input" id="pgSearch" placeholder="Tracking / Order Ref / Customer / City"></div></div><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`;
+  const dDelivered = st => /^(home )?delivered\b/i.test(String(st).trim());
+  const dReturned = st => /^(returned\b|return(ed)? to (shipper|client|origin|merchant))/i.test(String(st).trim());
+  const DASH_LISTS = {
+    'Total Orders': {period: 1, f: () => true},
+    'Delivered Orders': {period: 1, f: o => dDelivered(o.status)},
+    'Returned Orders': {period: 1, f: o => dReturned(o.status)},
+    'In Transit Orders': {period: 1, f: o => !dDelivered(o.status) && !dReturned(o.status) && !(o.status === 'Unbooked' && !String(o.tracking || '').trim())},
+    'Payment Pending Orders': {money: 1, f: o => (dDelivered(o.status) || dReturned(o.status)) && o.payment !== 'Settled'},
+    'Payment Settled Orders': {money: 1, f: o => (dDelivered(o.status) || dReturned(o.status)) && o.payment === 'Settled'}
+  };
+  async function loadDashList(page){
+    if(!DASH) await loadClientDashboard();
+    const box = document.getElementById('pgList');
+    if(!box || curPage !== page) return;
+    if(!DASH){ box.innerHTML = '<p class="adm-empty">Orders load nahi ho sake.</p>'; return; }
+    const cfg = DASH_LISTS[page], d = DASH.days;
+    const from = d ? new Date(Date.now() - (d - 1) * 86400e3 - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10) : '';
+    const list = DASH.rows.filter(o => (!cfg.period || !from || o.date >= from) && cfg.f(o));
+    const multi = new Set(DASH.rows.map(o => o.brand)).size > 1;
+    const tot = k => Math.round(list.reduce((t, o) => t + (Number(o[k]) || 0), 0) * 100) / 100;
+    box.innerHTML = list.length ? `<p class="pg-note">${list.length} orders${cfg.period ? ' · ' + (d ? 'Pichle ' + d + ' din' : 'Shuru se ab tak') : ''} · COD: <b>${rs(tot('cod'))}</b>${cfg.money ? ' · Net: <b>' + rs(tot('net')) + '</b>' : ''}</p>
+      <table class="adm-table"><thead><tr><th>Date</th><th>Order Ref</th><th>Tracking</th><th>Customer</th><th>City</th><th>Status</th><th class="num">COD</th>${cfg.money ? '<th class="num">Net</th><th>Payment</th>' : ''}</tr></thead><tbody>
+      ${list.map(o => `<tr data-q="${esc([o.ref, o.tracking, o.customer, o.city, o.brand].join(' ').toLowerCase())}"><td>${esc(o.date)}</td><td><b>${esc(o.ref)}</b>${multi ? `<br><small class="brand-tag">${esc(o.brand)}</small>` : ''}</td><td>${esc(o.tracking) || '—'}</td>
+        <td>${esc(o.customer)}</td><td>${esc(o.city)}</td><td>${statusPill(o.status)}</td><td class="num">${rs(o.cod)}</td>${cfg.money ? `<td class="num">${rs(o.net)}</td><td>${esc(o.payment) || 'Pending'}</td>` : ''}</tr>`).join('')}</tbody></table>`
+      : '<p class="adm-empty">Is card me abhi koi order nahi.</p>';
+    const search = document.getElementById('pgSearch');
+    search.oninput = () => { const q = search.value.trim().toLowerCase(); box.querySelectorAll('tbody tr').forEach(tr => tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'); };
+  }
   async function loadClientDashboard(refresh){
     const info = document.getElementById('cdInfo'), stats = document.getElementById('cdStats'), ratio = document.getElementById('cdRatio');
     const btn = document.getElementById('cdRefresh');
@@ -3148,6 +3191,7 @@
       const r = IS_STAFF ? await authApi('staff_dashboard', Object.assign({days, refresh: refresh === true}, staffQ())) : await authApi('client_dashboard', {days, refresh: refresh === true});
       if(!r.ok){ info.innerHTML = '<p class="adm-empty">Data load nahi ho saka.</p>'; return; }
       const c = r.client, s = r.summary, o = r.overall;
+      DASH = {rows: r.rows || [], days};
       const row = (k, v) => `<div><small>${esc(k)}</small><b>${esc(v) || '—'}</b></div>`;
       info.innerHTML = IS_STAFF ? `<div class="cd-grid">${row('Office login', staffSel.length + ' brands chune hue')}${row('Brands', STAFF_BRANDS.filter(b => staffSel.includes(b.id)).map(b => b.brand).join(', '))}</div>`
         : `<div class="cd-grid">${row('Client', c.brand || c.name)}${row('Client ID', c.id)}${row('Phone', c.phone)}${row('Email', c.email)}
@@ -3156,9 +3200,9 @@
       dayBox(document.getElementById('cdDay'), async d => { const r = await getOrders(); return r.ok ? r.orders.filter(o => String(o.date || '').slice(0, 10) === d) : null; });
       const stat = (label, value, cls, note, go) => `<div class="adm-stat ${cls||''}${go ? ' cd-link' : ''}"${go ? ` data-go="${go}" role="button" tabindex="0"` : ''}><small>${esc(label)}</small><b>${value}</b>${note ? `<em>${esc(note)}</em>` : ''}</div>`;
       const period = days ? `Pichle ${days} din` : 'Shuru se ab tak';
-      stats.innerHTML = stat('Total Orders', s.total, '', period) + stat('Delivered', s.delivered, 'green', period) + stat('Returned', s.returned, 'red', period)
-        + stat('In Transit', s.inTransit, 'gold', 'Raste me orders') + stat('Un-Dispatched', o.undispatched, 'red', 'Book hain, courier ne nahi uthaye — click karein', 'Un-Dispatched Orders')
-        + stat('Payment Pending', rs(s.pending), 'red', s.pendingOrders != null ? `TCL se milna baqi · ${s.pendingOrders} orders${s.pendingInvoiced ? ` · Invoice ban gayi: ${rs(s.pendingInvoiced)}` : ''}` : 'TCL se milna baqi') + stat('Payment Settled', rs(s.settled), 'green', 'Aap ko mil chuka');
+      stats.innerHTML = stat('Total Orders', s.total, '', period, 'Total Orders') + stat('Delivered', s.delivered, 'green', period, 'Delivered Orders') + stat('Returned', s.returned, 'red', period, 'Returned Orders')
+        + stat('In Transit', s.inTransit, 'gold', 'Raste me orders', 'In Transit Orders') + stat('Un-Dispatched', o.undispatched, 'red', 'Book hain, courier ne nahi uthaye — click karein', 'Un-Dispatched Orders')
+        + stat('Payment Pending', rs(s.pending), 'red', s.pendingOrders != null ? `TCL se milna baqi · ${s.pendingOrders} orders${s.pendingInvoiced ? ` · Invoice ban gayi: ${rs(s.pendingInvoiced)}` : ''}` : 'TCL se milna baqi', 'Payment Pending Orders') + stat('Payment Settled', rs(s.settled), 'green', 'Aap ko mil chuka', 'Payment Settled Orders');
       // whole-account delivery ratio: delivered / returned / still in process
       const inProcess = o.total - o.delivered - o.returned;
       const pct = n => o.total ? Math.round(n / o.total * 1000) / 10 : 0;
