@@ -1374,7 +1374,9 @@
     IS_STAFF = false; STAFF_BRANDS = []; dropOrders(); DASH = null;
     document.getElementById('staffBar').classList.add('hidden');
     go('dashboard');
-    if(user.role === 'Staff') startStaff().then(() => loadClientDashboard()); else loadClientDashboard();
+    // orders are fetched alongside the dashboard, so the first list page opens without waiting
+    if(user.role === 'Staff') startStaff().then(() => { loadClientDashboard(); getOrders().catch(() => {}); });
+    else { loadClientDashboard(); getOrders().catch(() => {}); }
     window.scrollTo(0,0);
   }
   async function doLogin(e){
@@ -1411,7 +1413,7 @@
   }
   function logout(){
     clearSession();
-    sessionToken = '';
+    sessionToken = ''; dropOrders(); DASH = null;
     document.getElementById('app').classList.add('hidden');
     document.getElementById('admin').classList.add('hidden');
     showSite();
@@ -1604,14 +1606,18 @@
   let IS_STAFF = false, STAFF_BRANDS = [], staffSel = [], curPage = 'dashboard', staffFormBrand = '', DASH = null;
   const staffQ = () => ({clientIds: staffSel});
   const ordersCache = {};
-  // orders of this brand (or of the chosen brands); kept 20 s so moving between pages doesn't wait for the server again
-  async function getOrders(fresh){
+  // orders of this brand (or of the chosen brands); kept 3 min so moving between pages doesn't wait for the server again
+  // (any change — booking, cancel, load sheet, Refresh — calls dropOrders()). A request already on its way is shared.
+  const ORDERS_TTL = 180000;
+  function getOrders(fresh){
     const key = IS_STAFF ? 'S' + staffSel.join(',') : 'C';
     const hit = ordersCache[key];
-    if(!fresh && hit && Date.now() - hit.t < 20000) return hit.r;
-    const r = IS_STAFF ? await authApi('staff_orders', staffQ()) : await authApi('client_orders');
-    if(r.ok) ordersCache[key] = {t: Date.now(), r};
-    return r;
+    if(!fresh && hit && Date.now() - hit.t < ORDERS_TTL) return hit.p;
+    const p = (IS_STAFF ? authApi('staff_orders', staffQ()) : authApi('client_orders'))
+      .then(r => { if(!r.ok && ordersCache[key] && ordersCache[key].p === p) delete ordersCache[key]; return r; },
+            err => { if(ordersCache[key] && ordersCache[key].p === p) delete ordersCache[key]; throw err; });
+    ordersCache[key] = {t: Date.now(), p};
+    return p;
   }
   const dropOrders = () => Object.keys(ordersCache).forEach(k => delete ordersCache[k]);
   const brandOf = o => o.shipper ? o.shipper.brand : '';
@@ -3019,6 +3025,7 @@
       busy(btn, true, `Book ho rahe hain (${picks.length})…`);
       try{
         const r = await authApi('client_shopify_book', {orders: picks});
+        dropOrders();
         if(!r.ok){ toast(SHOPIFY_ERRORS[r.error] || r.message || 'Book nahi ho sake.'); return; }
         let okN = 0;
         r.results.forEach(x => {
