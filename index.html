@@ -1840,7 +1840,7 @@
     not_bookable: 'Yeh order ab Unbooked nahi.', cityline_token: 'CityLine API key ghalat hai ya Courier API me nahi lagi.', already_recorded: 'Yeh payment pehle hi jud chuki hai.'
   };
   // same rule as the server: RTS / Returned to shipper are returns
-  const isRet = s => /^(returned\b|rts\b|return$)|\breturn(ed)?\s+to\s+(shipper|client|origin|merchant)\b/i.test(String(s || '').trim());
+  const isRet = s => /^(returned\b|rts\b|return$)|\breturn(ed)?\s+to\s+(shipper|client|merchant)\b/i.test(String(s || '').trim());
   const statusPill = s => {
     const cls = /^(Active|Settled|(home )?Delivered)$|^Connected/i.test(s) ? 'ok' : /^(Pending|Unsettled|Not tested|Saved)/.test(s) ? 'warn' : /^(Inactive|Invalid|Error|Returned)/i.test(s) || isRet(s) ? 'bad' : '';
     return `<span class="pill-s ${cls}">${esc(s || '—')}</span>`;
