@@ -1456,7 +1456,7 @@
         show(`<p class="w-tr-msg">${msg}</p>${r.error === 'not_found' ? `<a class="w-tr-wa" href="${h(waLink('Assalam o Alaikum Trust Courier, mere parcel ka status bata dein.\nTracking number: ' + v.toUpperCase()))}" target="_blank" rel="noopener">WhatsApp par poochein</a>` : ''}`);
         return;
       }
-      const cls = /^(home )?delivered/i.test(r.status) ? 'ok' : /^return/i.test(r.status) ? 'bad' : '';
+      const cls = /^(home )?delivered/i.test(r.status) ? 'ok' : /^(return|rts\b)/i.test(r.status) ? 'bad' : '';
       show(`<div class="w-tr-head"><div><small>Tracking</small><b>${h(r.tracking)}</b></div><span class="w-tr-st ${cls}">${h(r.status)}</span></div>
         <div class="w-tr-route"><div><small>From</small><b>${h(r.from) || '—'}</b></div><span>→</span><div><small>To</small><b>${h(r.to) || '—'}</b></div></div>
         <p class="w-tr-meta">${h(r.courier)} · Booked ${h(r.date)}${r.updated ? ' · Last update ' + h(String(r.updated).replace('T', ' ').slice(0, 16)) : ''}</p>
@@ -1839,8 +1839,10 @@
     bad_tracking: 'Tracking number sahi nahi ya CityLine par nahi mila.', dup_tracking: 'Yeh tracking number pehle kisi order par lag chuka hai.',
     not_bookable: 'Yeh order ab Unbooked nahi.', cityline_token: 'CityLine API key ghalat hai ya Courier API me nahi lagi.', already_recorded: 'Yeh payment pehle hi jud chuki hai.'
   };
+  // same rule as the server: RTS / Returned to shipper are returns
+  const isRet = s => /^(returned\b|rts\b)|\breturn(ed)?\s+to\s+(shipper|client|origin|merchant)\b/i.test(String(s || '').trim());
   const statusPill = s => {
-    const cls = /^(Active|Settled|Delivered)$|^Connected/i.test(s) ? 'ok' : /^(Pending|Unsettled|Not tested|Saved)/.test(s) ? 'warn' : /^(Inactive|Invalid|Error|Returned)/i.test(s) ? 'bad' : '';
+    const cls = /^(Active|Settled|(home )?Delivered)$|^Connected/i.test(s) ? 'ok' : /^(Pending|Unsettled|Not tested|Saved)/.test(s) ? 'warn' : /^(Inactive|Invalid|Error|Returned)/i.test(s) || isRet(s) ? 'bad' : '';
     return `<span class="pill-s ${cls}">${esc(s || '—')}</span>`;
   };
   const table = (heads, rows, empty) => rows.length
@@ -2573,7 +2575,7 @@
   /* ---------- client portal: order lists ----------
    * cancel: Unbooked · awb: booked, not yet on a load sheet · again: every booked order (reprint)
    * undispatched: booked but not picked up · loadsheet: booked, not on a load sheet, still on the way */
-  const isFinalSt = s => /^((home )?delivered|returned)\b/i.test(String(s || '').trim());
+  const isFinalSt = s => /^(home )?delivered\b/i.test(String(s || '').trim()) || isRet(s);
   const ORDER_LISTS = {
     cancel: {filter: o => (o.status === 'Unbooked' && !o.tracking) || (o.courier === 'CityLine' && o.tracking && /^booked$/i.test(String(o.status).trim())), empty: 'Koi Unbooked order nahi jo cancel ho sake.'},
     awb: {filter: o => o.tracking && !o.loadSheet && !isFinalSt(o.status), select: 1, empty: 'Sab booked orders ki load sheet ban chuki hai. Purani slip ke liye Again Airway Bill dekhein.'},
@@ -3162,7 +3164,7 @@
   /* ---------- dashboard card lists: the same orders the card counted (sent with the dashboard, so no wait) ---------- */
   const DASH_PAGE = () => `<div class="card"><div class="ol-filter"><div class="co-field"><label>Search</label><input class="input" id="pgSearch" placeholder="Tracking / Order Ref / Customer / City"></div></div><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`;
   const dDelivered = st => /^(home )?delivered\b/i.test(String(st).trim());
-  const dReturned = st => /^(returned\b|return(ed)? to (shipper|client|origin|merchant))/i.test(String(st).trim());
+  const dReturned = st => isRet(st);
   const DASH_LISTS = {
     'Total Orders': {period: 1, f: () => true},
     'Delivered Orders': {period: 1, f: o => dDelivered(o.status)},
