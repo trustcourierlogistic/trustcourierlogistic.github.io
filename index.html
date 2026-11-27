@@ -2892,14 +2892,14 @@
       });
       if(kind === 'city') MAIN_CITIES.forEach(c => { if(!merged[c.toLowerCase()]) merged[c.toLowerCase()] = {name: c, sent: 0, delivered: 0, returned: 0}; });
       if(kind === 'courier') ['PostEx','CityLine'].forEach(c => { if(!merged[c.toLowerCase()]) merged[c.toLowerCase()] = {name: c, sent: 0, delivered: 0, returned: 0}; });
-      const list = Object.values(merged).filter(r => !q || r.name.toLowerCase().includes(q)).sort((a, b) => b.sent - a.sent || a.name.localeCompare(b.name));
+      const list = Object.values(merged).filter(r => (r.delivered + r.returned > 0 || kind === 'courier') && (!q || r.name.toLowerCase().includes(q))).sort((a, b) => (b.delivered + b.returned) - (a.delivered + a.returned) || a.name.localeCompare(b.name));
       const head = {courier: 'Courier', city: 'City', product: 'Product'}[kind];
-      box.innerHTML = table([head, {t:'Parcels Sent', num:1}, {t:'Delivered', num:1}, {t:'Returned', num:1}, {t:'In Process', num:1}, 'Delivery Ratio'],
+      box.innerHTML = table([head, {t:'Delivered', num:1}, {t:'Returned', num:1}, {t:'Total', num:1}, 'Delivery Ratio'],
         // ratio of finished parcels only (delivered + returned); parcels still on the way are not part of it
-        list.map(r => { const ip = r.sent - r.delivered - r.returned, done = r.delivered + r.returned, dp = pct(r.delivered, done), rp = done ? Math.round((100 - dp) * 10) / 10 : 0;
-          return `<tr><td><b>${esc(r.name)}</b></td><td class="num">${r.sent}</td><td class="num">${r.delivered}</td><td class="num">${r.returned}</td><td class="num">${ip}</td>
-            <td style="min-width:180px">${r.sent ? `<div class="cd-bar rt-bar"><span class="ok" style="width:${dp}%"></span><span class="bad" style="width:${rp}%"></span></div><small>${done ? `${dp}% delivered · ${rp}% return <span style="opacity:.7">(${done} mukammal)</span>` : 'Abhi koi parcel mukammal nahi hua'}</small>` : '<small>Abhi koi parcel nahi</small>'}</td></tr>`; }),
-        'Is period me koi booked order nahi.');
+        list.map(r => { const done = r.delivered + r.returned, dp = pct(r.delivered, done), rp = done ? Math.round((100 - dp) * 10) / 10 : 0;
+          return `<tr><td><b>${esc(r.name)}</b></td><td class="num">${r.delivered}</td><td class="num">${r.returned}</td><td class="num">${done}</td>
+            <td style="min-width:180px">${done ? `<div class="cd-bar rt-bar"><span class="ok" style="width:${dp}%"></span><span class="bad" style="width:${rp}%"></span></div><small>${dp}% delivered · ${rp}% return</small>` : '<small>Abhi koi delivered / return nahi</small>'}</td></tr>`; }),
+        'Is period me koi delivered / return parcel nahi.');
     };
     const load = async () => {
       box.innerHTML = '<p class="adm-empty">Loading…</p>';
@@ -3215,12 +3215,11 @@
         + stat('In Transit', s.inTransit, 'gold', 'Raste me orders', 'In Transit Orders') + stat('Un-Dispatched', o.undispatched, 'red', 'Book hain, courier ne nahi uthaye — click karein', 'Un-Dispatched Orders')
         + stat('Payment Pending', rs(s.pending), 'red', s.pendingOrders != null ? `TCL se milna baqi · ${s.pendingOrders} orders${s.pendingInvoiced ? ` · Invoice ban gayi: ${rs(s.pendingInvoiced)}` : ''}` : 'TCL se milna baqi', 'Payment Pending Orders') + stat('Payment Settled', rs(s.settled), 'green', 'Aap ko mil chuka', 'Payment Settled Orders');
       // whole-account delivery ratio of finished parcels only (delivered + returned); in-process parcels are shown but not in the %
-      const inProcess = o.total - o.delivered - o.returned, done = o.delivered + o.returned;
+      const done = o.delivered + o.returned;
       const dPct = done ? Math.round(o.delivered / done * 1000) / 10 : 0, rPct = done ? Math.round((100 - dPct) * 10) / 10 : 0;
-      ratio.innerHTML = `<h3 class="co-title">Overall Delivery Ratio <small>(${done} mukammal parcels · poore account ke ${o.total} orders)</small></h3>
+      ratio.innerHTML = `<h3 class="co-title">Overall Delivery Ratio <small>(${done} parcels: delivered + return)</small></h3>
         <div class="cd-bar">${done ? `<span class="ok" style="width:${dPct}%"></span><span class="bad" style="width:${rPct}%"></span>` : ''}</div>
-        <div class="cd-legend"><div><i class="ok"></i>Delivered <b>${o.delivered}</b> · ${dPct}%</div><div><i class="bad"></i>Returned <b>${o.returned}</b> · ${rPct}%</div>
-          <div><i class="mid"></i>In Process <b>${inProcess}</b> <small>(ratio me shamil nahi)</small></div></div>
+        <div class="cd-legend"><div><i class="ok"></i>Delivered <b>${o.delivered}</b> · ${dPct}%</div><div><i class="bad"></i>Returned <b>${o.returned}</b> · ${rPct}%</div></div>
         ${r.lastSync ? `<p class="pg-note" style="margin:10px 0 0">Courier se last update: ${esc(r.lastSync)}</p>` : ''}`;
       if(refresh === true) toast('Dashboard update ho gaya.');
     }catch(err){ info.innerHTML = '<p class="adm-empty">Internet check karein.</p>'; }
