@@ -764,7 +764,12 @@
   .adm-gen h3{margin-bottom:4px}
   .adm-gen .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
   .adm-num{width:110px;padding:8px 10px!important;text-align:right}
-  .adm-cour{display:grid;gap:6px;min-width:200px}.adm-cour>div{display:flex;align-items:center;gap:8px;justify-content:space-between}.adm-cour label{display:flex;gap:6px;align-items:center;font-weight:600;white-space:nowrap}.adm-cour .adm-num{width:100px}
+  .cs-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.cs-head>div:first-child{flex:1;min-width:160px}.cs-name{font-size:17px;color:var(--navy)}
+  .cs-ticks{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.cs-ticks span{color:var(--muted);font-size:13px}.cs-ticks label{display:flex;gap:6px;align-items:center;font-weight:700;border:1px solid #d9deea;border-radius:10px;padding:7px 12px;cursor:pointer}
+  .cs-co{border-top:1px dashed #d9deea;margin-top:14px;padding-top:12px}.cs-co h4{margin:0 0 10px;color:var(--navy);font-size:14px}
+  .cs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}.cs-f label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}.cs-f .input{width:100%}.cs-wide{grid-column:span 2;min-width:0}
+  .cs-eg{margin-top:8px;color:var(--muted)}.cs-eg span{white-space:nowrap}
+  @media (max-width:600px){.cs-wide{grid-column:1/-1}}
   .adm-note{background:#fff8e6;border:1px dashed var(--gold);color:#7a5a06;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:16px}
   @media (max-width:1100px){ .adm-stats{grid-template-columns:repeat(2,1fr)} }
   @media (max-width:800px){
@@ -2301,28 +2306,33 @@
       const pickupCell = c => addrs.length
         ? `<select class="input adm-pick" data-k="pickupCode"><option value="">PostEx default</option>${addrs.map(a => `<option value="${esc(a.code)}" ${a.code === String(c.pickupCode) ? 'selected' : ''}>${esc(a.city)} — ${esc(a.address).slice(0, 40)} (${esc(a.code)})</option>`).join('')}</select>`
         : `<input class="input adm-pick" data-k="pickupCode" value="${esc(c.pickupCode)}" placeholder="Code (blank = default)">`;
-      // tick = company assigned to the client; its own 1st KG rate is optional (blank = same as 1st KG Charges)
-      const courierCell = c => `<div class="adm-cour">${[['PostEx','postexCharges'],['CityLine','citylineCharges']].map(([k, rk]) =>
-        `<div><label><input type="checkbox" data-cour="${k}" ${!c.couriers || c.couriers.includes(k) ? 'checked' : ''}> ${k}</label>
-          <input class="input adm-num" type="number" min="0" step="any" data-k="${rk}" value="${esc(c[rk])}" placeholder="Same rate" title="${k} ka alag 1st KG rate (khali = same)"></div>`).join('')}</div>`;
+      const COS = ['PostEx', 'CityLine'];
+      // a client's rates for one company; older backends only send the common rates
+      const rateOf = (c, k) => (c.rates && c.rates[k]) || {charges: c.charges, extraPct: c.extraPct, gst: c.gst, tax: c.tax};
+      const on = (c, k) => !c.couriers || c.couriers.includes(k);
+      const field = (label, k, v, max) => `<div class="cs-f"><label>${label}</label><input class="input" type="number" min="0" ${max ? `max="${max}"` : ''} step="any" data-r="${k}" value="${esc(v)}"></div>`;
+      const coBlock = (c, k) => { const r = rateOf(c, k); return `
+        <div class="cs-co ${on(c, k) ? '' : 'hidden'}" data-co="${k}">
+          <h4>${k} — rates</h4>
+          <div class="cs-grid">
+            ${field('1st KG Charges (Rs)', 'charges', r.charges)}${field('Extra KG %', 'extraPct', r.extraPct, 100)}${field('GST %', 'gst', r.gst, 100)}${field('Govt Tax %', 'tax', r.tax, 100)}
+            ${k === 'PostEx' ? `<div class="cs-f cs-wide"><label>PostEx Pickup Address</label>${pickupCell(c)}</div>` : ''}
+          </div>
+          <div class="cs-eg"></div>
+        </div>`; };
       main.innerHTML = `
-        <h2>Client Setting</h2><p class="adm-sub">Har client ke parcel par kitne charges kaatne hain. Courier booking TCL ke apne account se hoti hai (Courier API).</p>
-        <div class="adm-note">Har parcel: <b>Charges</b> = 1st kg rate + (vazan − 1 kg) × rate × Extra KG % (jitna vazan utna hisaab; 1 kg tak sirf 1st kg rate) · <b>GST</b> = Charges × GST % · <b>Govt Tax</b> = (COD − Charges − GST) × Tax % · Client ko milega = COD − Charges − GST − Tax. Returned parcel par COD 0 gina jata hai.</div>
-        <div class="adm-note"><b>Courier Companies:</b> jis company par tick ho wohi client ke account me milegi (Create Order / Shopify). Saath wala rate khali = 1st KG Charges hi lagenge; us company ka alag 1st KG rate chahiye to wahan likh dein (Extra KG %, GST, Tax dono ke liye same rehte hain).</div>
-        <div class="adm-card"><div class="adm-table-wrap">
-          ${table(['Client', {t:'1st KG Charges (Rs)', num:1}, {t:'Extra KG %', num:1}, {t:'GST %', num:1}, {t:'Govt Tax %', num:1}, 'Courier Companies', 'PostEx Pickup Address', 'Misaal: COD Rs 1,000', ''],
-            d.clients.map(c => `<tr data-id="${esc(c.id)}"><td><b>${esc(c.client)}</b><br><small>${esc(c.id)}${c.sheet ? ' · Sheet: ' + esc(c.sheet) : ''}</small></td>
-              <td class="num"><input class="input adm-num" type="number" min="0" step="any" data-k="charges" value="${esc(c.charges)}"></td>
-              <td class="num"><input class="input adm-num" type="number" min="0" max="100" step="any" data-k="extraPct" value="${esc(c.extraPct)}"></td>
-              <td class="num"><input class="input adm-num" type="number" min="0" max="100" step="any" data-k="gst" value="${esc(c.gst)}"></td>
-              <td class="num"><input class="input adm-num" type="number" min="0" max="100" step="any" data-k="tax" value="${esc(c.tax)}"></td>
-              <td>${courierCell(c)}</td>
-              <td>${pickupCell(c)}</td>
-              <td class="adm-eg"></td>
-              <td><button class="btn btn-navy adm-mini" data-save>Save</button></td></tr>`),
-            'Abhi koi active client nahi. Clients me client Approve karein.')}
-        </div></div>
-        <div class="adm-card adm-gen"><div><h3>Purane orders par naye rates</h3><p class="adm-sub" style="margin:0">Save karte hi us client ke purane orders naye rates par aa jate hain. Sab clients ek saath karne ke liye yeh button. Jo orders <b>Invoiced</b> ya <b>Settled</b> ho chuke, un ka hisaab nahi badalta.</p></div>
+        <h2>Client Setting</h2><p class="adm-sub">Har client ko courier company assign karein aur har company ke rates alag set karein. Courier booking TCL ke apne account se hoti hai (Courier API).</p>
+        <div class="adm-note">Company par tick karein — neeche us company ke rates khul jayenge. Client ko sirf ticked companies milengi (Create Order / Shopify). Har parcel: <b>Charges</b> = 1st kg rate + (vazan − 1 kg) × rate × Extra KG % · <b>GST</b> = Charges × GST % · <b>Govt Tax</b> = (COD − Charges − GST) × Tax % · Client ko milega = COD − Charges − GST − Tax. Returned parcel par COD 0 gina jata hai.</div>
+        ${d.clients.length ? d.clients.map(c => `
+          <div class="adm-card cs-client" data-id="${esc(c.id)}">
+            <div class="cs-head">
+              <div><b class="cs-name">${esc(c.client)}</b><br><small>${esc(c.id)}${c.sheet ? ' · Sheet: ' + esc(c.sheet) : ''}</small></div>
+              <div class="cs-ticks"><span>Company assign:</span>${COS.map(k => `<label><input type="checkbox" data-cour="${k}" ${on(c, k) ? 'checked' : ''}> ${k}</label>`).join('')}</div>
+              <button class="btn btn-navy adm-mini" data-save>Save</button>
+            </div>
+            ${COS.map(k => coBlock(c, k)).join('')}
+          </div>`).join('') : '<div class="adm-card"><p class="adm-empty">Abhi koi active client nahi. Clients me client Approve karein.</p></div>'}
+        <div class="adm-card adm-gen"><div><h3>Purane orders par naye rates</h3><p class="adm-sub" style="margin:0">Save karte hi us client ke purane orders apni company ke naye rates par aa jate hain. Sab clients ek saath karne ke liye yeh button. Jo orders <b>Invoiced</b> ya <b>Settled</b> ho chuke, un ka hisaab nahi badalta.</p></div>
           <button class="btn btn-gold" id="recalcAll">⟳ Sab purane orders update karein</button></div>`;
       document.getElementById('recalcAll').onclick = async e => {
         const btn = e.currentTarget; busy(btn, true, 'Update ho rahe hain…');
@@ -2331,25 +2341,27 @@
         if(r) toast(r.updated ? `${r.updated} purane orders naye rates par update ho gaye.` : 'Sab orders pehle se naye rates par hain.');
       };
       // live preview of the same formula the backend uses (parcelAmounts in Code.gs)
-      const preview = tr => {
-        const g = k => Number(tr.querySelector(`[data-k="${k}"]`).value) || 0;
-        const pct = tr.querySelector('[data-k="extraPct"]').value === '' ? 60 : g('extraPct');
+      const preview = box => {
+        const g = k => Number(box.querySelector(`[data-r="${k}"]`).value) || 0;
+        const pct = box.querySelector('[data-r="extraPct"]').value === '' ? 60 : g('extraPct');
         const at = kg => {
           const c = g('charges') * (1 + Math.max(0, kg - 1) * pct / 100), gst = c * g('gst') / 100, rem = 1000 - c - gst, tax = Math.max(0, rem) * g('tax') / 100;
-          return `${kg} kg: Charges ${rs(c.toFixed(2))} · GST ${rs(gst.toFixed(2))} · Tax ${rs(tax.toFixed(2))} → <b>${rs((rem - tax).toFixed(2))}</b>`;
+          return `<span>${kg} kg: Charges ${rs(c.toFixed(2))} · GST ${rs(gst.toFixed(2))} · Tax ${rs(tax.toFixed(2))} → <b>${rs((rem - tax).toFixed(2))}</b></span>`;
         };
-        tr.querySelector('.adm-eg').innerHTML = `<small>${at(1)}<br>${at(2.5)}</small>`;
+        box.querySelector('.cs-eg').innerHTML = `<small>Misaal COD Rs 1,000 — ${at(1)} &nbsp;|&nbsp; ${at(2.5)}</small>`;
       };
-      main.querySelectorAll('tr[data-id]').forEach(tr => {
-        preview(tr);
-        tr.querySelectorAll('input').forEach(i => i.oninput = () => preview(tr));
-        tr.querySelector('[data-save]').onclick = async e => {
-          const g = k => tr.querySelector(`[data-k="${k}"]`).value;
-          const couriers = [...tr.querySelectorAll('[data-cour]:checked')].map(x => x.dataset.cour);
+      main.querySelectorAll('.cs-client').forEach(card => {
+        card.querySelectorAll('.cs-co').forEach(box => { preview(box); box.querySelectorAll('input').forEach(i => i.oninput = () => preview(box)); });
+        card.querySelectorAll('[data-cour]').forEach(t => t.onchange = () => card.querySelector(`[data-co="${t.dataset.cour}"]`).classList.toggle('hidden', !t.checked));
+        card.querySelector('[data-save]').onclick = async e => {
+          const couriers = [...card.querySelectorAll('[data-cour]:checked')].map(x => x.dataset.cour);
           if(!couriers.length) return toast('Kam az kam ek courier company tick karein.');
+          const rates = {};
+          couriers.forEach(k => { const box = card.querySelector(`[data-co="${k}"]`), v = f => box.querySelector(`[data-r="${f}"]`).value;
+            rates[k] = {charges: v('charges'), extraPct: v('extraPct'), gst: v('gst'), tax: v('tax')}; });
+          const pick = card.querySelector('[data-k="pickupCode"]');
           busy(e.target, true);
-          const r = await admCall('admin_client_settings_save', {clientId:tr.dataset.id, charges:g('charges'), extraPct:g('extraPct'), gst:g('gst'), tax:g('tax'), pickupCode:g('pickupCode'),
-            couriers, postexCharges:g('postexCharges'), citylineCharges:g('citylineCharges')});
+          const r = await admCall('admin_client_settings_save', {clientId: card.dataset.id, couriers, rates, pickupCode: pick ? pick.value : undefined});
           if(r) toast(r.updated ? `Setting save ho gayi — ${r.updated} purane orders naye rates par update ho gaye.` : 'Setting save ho gayi.');
           busy(e.target, false);
         };
