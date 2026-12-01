@@ -823,6 +823,25 @@
     .w-btn{padding:10px 16px}
   }
 
+  /* packaging */
+  .adm-bell{position:relative;background:#fff;border:1px solid var(--line);border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;box-shadow:0 2px 0 #d5dbea}
+  .adm-bell.ring{animation:pkRing 1.6s ease-in-out infinite;border-color:var(--gold)}
+  @keyframes pkRing{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(-14deg)}20%,40%{transform:rotate(14deg)}}
+  .pk-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:800;margin-left:6px;box-shadow:0 0 0 2px #fff}
+  .adm-bell .pk-badge{position:absolute;top:-6px;right:-8px;margin:0}
+  .pk-alert{border:2px solid var(--gold);background:linear-gradient(180deg,#fffaf0,#fff)!important;animation:pkGlow 2s ease-in-out infinite}
+  @keyframes pkGlow{50%{box-shadow:0 0 0 6px rgba(242,193,78,.25), 0 18px 34px -16px rgba(13,43,107,.22)}}
+  .pk-alert-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.pk-alert-head h3{margin:0!important}
+  .pk-alert-row{display:grid;grid-template-columns:160px 1fr auto 100px;gap:12px;padding:8px 0;border-top:1px dashed var(--line);align-items:center}.pk-alert-row small{color:var(--muted);text-align:right}
+  @media (max-width:700px){.pk-alert-row{grid-template-columns:1fr auto}.pk-alert-row span,.pk-alert-row small{grid-column:1/-1;text-align:left}}
+  tr.pk-new td{background:#fff8e6!important}.pk-tag{background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px}
+  .pk-switch{display:flex;gap:8px;align-items:center;font-weight:600;white-space:nowrap;cursor:pointer}
+  .pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+  .pk-item{border:1.5px solid var(--line);border-radius:14px;padding:16px;background:linear-gradient(180deg,#fff,#f7f9fe);box-shadow:0 2px 0 #e3e8f3, 0 10px 20px -14px rgba(13,43,107,.3);transition:transform .2s, border-color .2s, box-shadow .2s}
+  .pk-item:hover{transform:translateY(-3px)}.pk-item.on{border-color:var(--gold);box-shadow:0 2px 0 #e7c76a, 0 14px 26px -14px rgba(212,160,23,.55)}
+  .pk-ico{font-size:28px}.pk-item h4{color:var(--navy);margin:6px 0 2px;font-size:16px}.pk-rate{color:var(--gold-dark);font-weight:800;font-size:18px;margin-bottom:10px}.pk-rate small{color:var(--muted);font-weight:600;font-size:12px}
+  .pk-item label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}.pk-line{margin-top:8px;font-weight:700;color:var(--navy)}
+  .pk-foot{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px dashed var(--line)}.pk-total{font-size:16px;color:var(--muted);padding-bottom:10px}.pk-total b{color:var(--navy);font-size:22px}
   /* ================= PORTAL 3D LOOK + ANIMATIONS (only after login: #app client/staff, #admin) ================= */
   #app, #admin{--d3:0 1px 0 rgba(255,255,255,.9) inset, 0 1px 2px rgba(13,43,107,.06), 0 6px 14px rgba(13,43,107,.07), 0 18px 34px -16px rgba(13,43,107,.22);
     --d3-hover:0 1px 0 rgba(255,255,255,.9) inset, 0 2px 4px rgba(13,43,107,.07), 0 14px 26px rgba(13,43,107,.10), 0 30px 48px -18px rgba(13,43,107,.30);
@@ -1319,6 +1338,7 @@
     <img src="logo.jpg" alt="Trust Courier Logistic" class="adm-logo">
     <span class="adm-badge">Admin</span>
     <span class="adm-user" id="admUser"></span>
+    <button class="adm-bell" id="admBell" onclick="admGo('packaging')" title="Packaging requests" aria-label="Packaging requests">🔔<span class="pk-badge hidden" id="admBellN"></span></button>
     <button class="btn btn-light adm-logout" onclick="logout()">Logout</button>
   </header>
   <div class="adm-body">
@@ -1330,6 +1350,7 @@
       <button data-tab="expenses">📉 Expense</button>
       <button data-tab="settings">⚙️ Client Setting</button>
       <button data-tab="finance">📒 Finance</button>
+      <button data-tab="packaging">📦 Packaging <span class="pk-badge hidden" id="admPackN"></span></button>
       <button data-tab="api">🔌 Courier API</button>
     </nav>
     <main class="adm-main" id="admMain"></main>
@@ -1807,8 +1828,8 @@
       <div style="text-align:right;margin-top:16px"><button class="btn btn-gold" id="pgLoad">Generate Load Sheet</button></div></div>`,
     'Load Sheet Logs': () => `<div class="card"><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
     'Cash Payment Receipts (CPR)': () => `<div class="card"><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
-    'New Packaging Request': () => SOON('Packaging request ka feature jald aa raha hai. Tab tak WhatsApp par rabta karein.'),
-    'Packaging Logs': () => `<div class="card"><p class="adm-empty">Abhi koi packaging request nahi.</p></div>`,
+    'New Packaging Request': () => `<div class="card"><p class="adm-sub" style="margin-bottom:14px">TCL ke flyers, tape aur packing rolls — quantity likhein aur request bhejein. TCL confirm kar ke rabta karega.</p><div id="pkBox"><p class="adm-empty">Loading…</p></div></div>`,
+    'Packaging Logs': () => `<div class="card"><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
     'Business Profile': () => `<form class="card co-form" id="pgForm" novalidate><h3 class="co-title">Business Profile</h3><div class="co-grid">
       <div class="co-field"><label>Business Name <span class="co-req">*</span></label><input class="input" id="bpBrand" maxlength="120"></div>
       <div class="co-field"><label>Username <small>(login ke liye, optional)</small></label><input class="input" id="bpUser" maxlength="30" placeholder="jaise: twistymart" autocapitalize="none" spellcheck="false"><small class="co-hint">Login par email ki jagah yeh bhi likh sakte hain.</small></div>
@@ -1886,8 +1907,70 @@
     'Finance Report': () => initFinanceReport(),
     'Courier Delivery Check': () => initRatioPage('courier'),
     'Cities Delivery Check': () => initRatioPage('city'),
-    'Product Delivery Check': () => initRatioPage('product')
+    'Product Delivery Check': () => initRatioPage('product'),
+    'New Packaging Request': () => initPackRequest(),
+    'Packaging Logs': () => initPackLogs()
   };
+
+  /* ---------- client portal: packaging (flyers, tape, rolls TCL sells) ---------- */
+  const PACK_ERRORS = { missing: 'Kam az kam ek product ki quantity likhein.', bad_qty: 'Quantity sahi likhein (0 se zyada).',
+    pack_unavailable: 'Yeh product ab available nahi — page dobara kholein.', too_many: 'Ek request me 20 products tak.' };
+  async function initPackRequest(){
+    const box = document.getElementById('pkBox');
+    const r = await authApi('client_packaging');
+    if(!document.getElementById('pkBox')) return;
+    if(!r.ok){ box.innerHTML = '<p class="adm-empty">Products load nahi ho sake. Dobara try karein.</p>'; return; }
+    if(!r.products.length){ box.innerHTML = '<div class="empty"><h3>Abhi koi product available nahi</h3><p>TCL jald products add karega. Tab tak WhatsApp par rabta karein.</p></div>'; return; }
+    box.innerHTML = `
+      <div class="pk-grid">${r.products.map(p => `
+        <div class="pk-item" data-id="${esc(p.id)}" data-rate="${esc(p.rate)}">
+          <div class="pk-ico">📦</div>
+          <h4>${esc(p.name)}</h4>
+          <p class="pk-rate">${rs(p.rate)} <small>/ ${esc(p.unit)}</small></p>
+          <label>Quantity (${esc(p.unit)})</label>
+          <input class="input pk-qty" type="number" min="0" step="any" placeholder="0">
+          <p class="pk-line">—</p>
+        </div>`).join('')}</div>
+      <div class="pk-foot">
+        <div class="co-field" style="flex:1"><label>Note <small>(optional)</small></label><input class="input" id="pkNote" maxlength="300" placeholder="Misaal: Monday tak chahiye"></div>
+        <div class="pk-total">Total: <b id="pkTotal">Rs 0</b></div>
+        <button class="btn btn-gold" id="pkSend">Request Bhejein</button>
+      </div>
+      <div class="login-msg hidden" id="pkMsg"></div>`;
+    const calc = () => {
+      let t = 0;
+      box.querySelectorAll('.pk-item').forEach(it => {
+        const q = Number(it.querySelector('.pk-qty').value) || 0, a = q * Number(it.dataset.rate);
+        it.classList.toggle('on', q > 0);
+        it.querySelector('.pk-line').textContent = q > 0 ? rs(Math.round(a * 100) / 100) : '—';
+        t += a;
+      });
+      document.getElementById('pkTotal').textContent = rs(Math.round(t * 100) / 100);
+    };
+    box.querySelectorAll('.pk-qty').forEach(i => i.oninput = calc);
+    document.getElementById('pkSend').onclick = async e => {
+      const btn = e.currentTarget, msg = document.getElementById('pkMsg');
+      const items = [...box.querySelectorAll('.pk-item')].map(it => ({id: it.dataset.id, qty: Number(it.querySelector('.pk-qty').value) || 0})).filter(x => x.qty);
+      if(!items.length){ msg.textContent = PACK_ERRORS.missing; msg.classList.remove('hidden', 'ok'); return; }
+      btn.disabled = true;
+      const res = await authApi('client_packaging_request', {items, notes: document.getElementById('pkNote').value.trim()});
+      btn.disabled = false;
+      if(!res.ok){ msg.textContent = PACK_ERRORS[res.error] || res.message || 'Request nahi ja saki, dobara try karein.'; msg.classList.remove('hidden', 'ok'); return; }
+      toast(`Request bhej di gayi — Total ${rs(res.total)}. TCL jald rabta karega.`);
+      go('Packaging Logs');
+    };
+  }
+  async function initPackLogs(){
+    const box = document.getElementById('pgList');
+    const r = await authApi('client_packaging');
+    if(!document.getElementById('pgList')) return;
+    if(!r.ok){ box.innerHTML = '<p class="adm-empty">Load nahi ho saka. Dobara try karein.</p>'; return; }
+    box.innerHTML = table(['Date', 'Request', 'Items', {t:'Total', num:1}, 'Note', 'Status'],
+      r.requests.map(q => `<tr><td>${esc(q.date)}</td><td><small>${esc(q.id)}</small></td>
+        <td>${q.items.map(i => `${esc(i.name)} × <b>${esc(i.qty)}</b> ${esc(i.unit)} <small>(${rs(i.amount)})</small>`).join('<br>')}</td>
+        <td class="num"><b>${rs(q.total)}</b></td><td>${esc(q.notes)}</td><td>${statusPill(q.status === 'Seen' ? 'Received' : q.status)}</td></tr>`),
+      'Abhi koi packaging request nahi. "New Request" se products mangwayein.');
+  }
 
   function genericPage(page){
     return SOON(esc(page) + ' jald aa raha hai.');
@@ -2016,6 +2099,11 @@
     document.getElementById('admNav').classList.remove('show');
     admGo(b.dataset.tab);
   });
+  // new packaging requests: count on the bell and on the Packaging menu item
+  function setPackBadge(n){
+    ['admBellN', 'admPackN'].forEach(id => { const el = document.getElementById(id); if(el){ el.textContent = n; el.classList.toggle('hidden', !n); } });
+    const bell = document.getElementById('admBell'); if(bell) bell.classList.toggle('ring', !!n);
+  }
   async function admGo(tabName){
     admTab = tabName;
     document.querySelectorAll('#admNav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
@@ -2048,6 +2136,10 @@
       main.innerHTML = `
         <div class="cd-top"><div><h2>Dashboard</h2><p class="adm-sub">Poore business ka khulasa — TCL System sheet se live.</p></div>
           <button class="btn btn-light" id="admRefresh">⟳ Refresh</button></div>
+        ${(d.newPackaging || []).length ? `<div class="adm-card pk-alert">
+          <div class="pk-alert-head"><h3>🔔 ${d.newPackaging.length} nayi Packaging Request</h3><button class="btn btn-gold" id="pkOpen">Dekhein</button></div>
+          ${d.newPackaging.slice(0, 5).map(r => `<div class="pk-alert-row"><b>${esc(r.client)}</b><span>${r.items.map(i => esc(i.name) + ' × ' + esc(i.qty)).join(', ')}</span><b>${rs(r.total)}</b><small>${esc(r.date)}</small></div>`).join('')}
+        </div>` : ''}
         <div class="adm-card adm-gen">
           <div><h3>Generate Invoice</h3><p class="adm-sub" style="margin:0">Courier ki invoice Invoice Distribute me upload karein, phir us ke saamne Generate Invoice dabayein — har client ki invoice (CPR) alag ban kar us ke portal me chali jayegi.</p></div>
           <button class="btn btn-gold" id="genInv">⚡ Invoice Distribute</button>
@@ -2075,6 +2167,8 @@
         catch(err){ toast('Refresh nahi ho saka.'); busy(document.getElementById('admRefresh'), false, '⟳ Refresh'); }
       };
       document.getElementById('genInv').onclick = () => admGo('invoices');
+      setPackBadge((d.newPackaging || []).length);
+      const pkOpen = document.getElementById('pkOpen'); if(pkOpen) pkOpen.onclick = () => admGo('packaging');
     },
 
     /* ---------- Payment Settled ---------- */
@@ -2431,6 +2525,61 @@
           busy(e.target, false);
         };
       });
+    },
+
+    /* ---------- Packaging: products TCL sells + client requests ---------- */
+    async packaging(main){
+      const d = await admLoad('admin_packaging');
+      const fresh = d.requests.filter(r => r.status === 'New').map(r => r.id);
+      if(fresh.length){ authApi('admin_packaging_status', {seenAll: true}); }
+      setPackBadge(0);
+      const items = r => r.items.map(i => `${esc(i.name)} × <b>${esc(i.qty)}</b> ${esc(i.unit)}`).join('<br>');
+      const UNITS = ['piece', 'kg', 'roll', 'packet', 'dozen', 'bundle'];
+      main.innerHTML = `
+        <h2>Packaging</h2><p class="adm-sub">Flyers, tape, rolls — jo cheezein TCL bechta hai. "Clients ko dikhayein" on ho to woh product har client ke portal me New Packaging Request me nazar aata hai.</p>
+        <datalist id="pkUnits">${UNITS.map(u => `<option value="${u}">`).join('')}</datalist>
+        <div class="adm-card"><h3>Naya product</h3>
+          <div class="adm-form">
+            <div><label>Product Name</label><input class="input" id="pkName" maxlength="120" placeholder="Flyer 10x14"></div>
+            <div><label>Rate (Rs)</label><input class="input" id="pkRate" type="number" min="0" step="any" placeholder="0"></div>
+            <div><label>KG / Unit</label><input class="input" id="pkUnit" list="pkUnits" maxlength="40" placeholder="piece / kg / roll"></div>
+            <div><label class="pk-switch"><input type="checkbox" id="pkShow" checked> Clients ko dikhayein</label></div>
+            <div><button class="btn btn-gold" id="pkAdd">+ Product add karein</button></div>
+          </div></div>
+        <div class="adm-card"><h3>Products (${d.products.length})</h3><div class="adm-table-wrap">
+          ${table(['Product', {t:'Rate (Rs)', num:1}, 'KG / Unit', 'Clients ko dikhayein', ''],
+            d.products.map(p => `<tr data-pk="${esc(p.id)}">
+              <td><input class="input" data-f="name" maxlength="120" value="${esc(p.name)}"></td>
+              <td class="num"><input class="input adm-num" type="number" min="0" step="any" data-f="rate" value="${esc(p.rate)}"></td>
+              <td><input class="input" data-f="unit" list="pkUnits" maxlength="40" value="${esc(p.unit)}" style="width:120px"></td>
+              <td><label class="pk-switch"><input type="checkbox" data-f="display" ${p.display ? 'checked' : ''}> <span>${p.display ? 'Display on' : 'Chhupa hua'}</span></label></td>
+              <td><button class="btn btn-navy adm-mini" data-pksave>Save</button></td></tr>`),
+            'Abhi koi product nahi — upar se add karein.')}
+        </div></div>
+        <div class="adm-card"><h3>Client Requests (${d.requests.length})</h3><div class="adm-table-wrap">
+          ${table(['Date', 'Client', 'Items', {t:'Total', num:1}, 'Note', 'Status'],
+            d.requests.map(r => `<tr class="${fresh.includes(r.id) ? 'pk-new' : ''}" data-rq="${esc(r.id)}">
+              <td>${esc(String(r.date).slice(0, 16).replace('T', ' '))}${fresh.includes(r.id) ? ' <span class="pk-tag">NEW</span>' : ''}<br><small>${esc(r.id)}</small></td>
+              <td><b>${esc(r.client)}</b></td><td>${items(r)}</td><td class="num"><b>${rs(r.total)}</b></td><td>${esc(r.notes)}</td>
+              <td><select class="input adm-mini" data-st>${d.statuses.filter(s => s !== 'New').map(s => `<option ${s === (r.status === 'New' ? 'Seen' : r.status) ? 'selected' : ''}>${s}</option>`).join('')}</select></td></tr>`),
+            'Abhi koi packaging request nahi aayi.')}
+        </div></div>`;
+      document.getElementById('pkAdd').onclick = async e => {
+        busy(e.currentTarget, true);
+        const r = await admCall('admin_packaging_save', {name: val('pkName'), rate: val('pkRate'), unit: val('pkUnit'), display: document.getElementById('pkShow').checked}, 'Product add ho gaya.');
+        if(r) admGo('packaging'); else busy(document.getElementById('pkAdd'), false);
+      };
+      main.querySelectorAll('tr[data-pk]').forEach(tr => {
+        const f = k => tr.querySelector(`[data-f="${k}"]`);
+        f('display').onchange = () => { tr.querySelector('.pk-switch span').textContent = f('display').checked ? 'Display on' : 'Chhupa hua'; };
+        tr.querySelector('[data-pksave]').onclick = async e => {
+          busy(e.target, true);
+          await admCall('admin_packaging_save', {id: tr.dataset.pk, name: f('name').value.trim(), rate: f('rate').value, unit: f('unit').value.trim(), display: f('display').checked}, 'Product save ho gaya.');
+          busy(e.target, false);
+        };
+      });
+      main.querySelectorAll('tr[data-rq] [data-st]').forEach(sel => sel.onchange = () =>
+        admCall('admin_packaging_status', {id: sel.closest('tr').dataset.rq, status: sel.value}, 'Status update ho gaya.'));
     },
 
     /* ---------- CityLine Booking: CityLine has no booking API, so TCL books on its portal and types the tracking here ---------- */
