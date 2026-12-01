@@ -454,11 +454,15 @@
   .w-tr-route{display:flex;align-items:center;gap:14px;margin-top:12px}
   .w-tr-route span{color:#d4a017;font-weight:800}
   .w-tr-meta{margin:10px 0 0;color:#6b7590;font-size:12px}
-  .w-tr-hist{list-style:none;margin:12px 0 0;padding:0 0 0 14px;border-left:2px solid #d4a017;max-height:170px;overflow:auto}
+  .w-tr-htitle{margin:14px 0 0;font-weight:800;color:#0d2b6b;font-size:14px}.w-tr-htitle small{color:#6b7590;font-weight:600}
+  .w-tr-hist{list-style:none;margin:8px 0 0 6px;padding:2px 0 0 16px;border-left:2px solid #d4a017;max-height:340px;overflow:auto}
   .w-tr-hist li{position:relative;padding:0 0 10px 8px;font-size:13px}
   .w-tr-hist li::before{content:'';position:absolute;left:-21px;top:4px;width:10px;height:10px;border-radius:50%;background:#d4a017}
   .w-tr-hist li:first-child::before{background:#1fa463}
   .w-tr-hist small{display:block;color:#6b7590;font-size:11px}
+  .w-tr-hist li span{display:block;color:#3d4660;font-size:12px;margin-top:2px}
+  .w-tr-hist li:first-child b{color:#1fa463}
+  .w-tr-hist li{animation:fxRow .35s ease-out backwards}
   .w-track-form input{flex:1;padding:13px 16px;border:1.5px solid var(--line);border-radius:30px;font-size:14px;outline:none;font-family:inherit;min-width:0}
   .w-track-form input:focus{border-color:var(--gold)}
   .w-track-res{margin-top:20px;padding-left:4px}
@@ -1552,7 +1556,7 @@
       show(`<div class="w-tr-head"><div><small>Tracking</small><b>${h(r.tracking)}</b></div><span class="w-tr-st ${cls}">${h(r.status)}</span></div>
         <div class="w-tr-route"><div><small>From</small><b>${h(r.from) || '—'}</b></div><span>→</span><div><small>To</small><b>${h(r.to) || '—'}</b></div></div>
         <p class="w-tr-meta">${h(r.courier)} · Booked ${h(r.date)}${r.updated ? ' · Last update ' + h(String(r.updated).replace('T', ' ').slice(0, 16)) : ''}</p>
-        ${r.history && r.history.length ? `<ol class="w-tr-hist">${r.history.slice().reverse().map(x => `<li><b>${h(x.status)}</b><small>${h(String(x.time).replace('T', ' ').slice(0, 16))}</small></li>`).join('')}</ol>` : ''}`);
+        ${r.history && r.history.length ? `<p class="w-tr-htitle">Parcel History <small>(${r.history.length} steps · ${h(r.courier)})</small></p><ol class="w-tr-hist">${r.history.slice().reverse().map(x => `<li><b>${h(x.status)}</b>${x.detail ? `<span>${h(x.detail)}</span>` : ''}<small>${h(String(x.time).replace('T', ' ').slice(0, 16))}</small></li>`).join('')}</ol>` : '<p class="w-tr-meta">Is parcel ki tafseeli history abhi courier se nahi mili — upar wala status taaza hai.</p>'}`);
     }catch(err){ show('<p class="w-tr-msg">Internet connection check karein.</p>'); }
     finally{ btn.disabled = false; btn.textContent = 'Track'; }
   }
