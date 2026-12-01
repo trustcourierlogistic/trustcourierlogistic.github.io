@@ -764,6 +764,7 @@
   .adm-gen h3{margin-bottom:4px}
   .adm-gen .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
   .adm-num{width:110px;padding:8px 10px!important;text-align:right}
+  .adm-cour{display:grid;gap:6px;min-width:200px}.adm-cour>div{display:flex;align-items:center;gap:8px;justify-content:space-between}.adm-cour label{display:flex;gap:6px;align-items:center;font-weight:600;white-space:nowrap}.adm-cour .adm-num{width:100px}
   .adm-note{background:#fff8e6;border:1px dashed var(--gold);color:#7a5a06;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:16px}
   @media (max-width:1100px){ .adm-stats{grid-template-columns:repeat(2,1fr)} }
   @media (max-width:800px){
@@ -1831,7 +1832,8 @@
   const ADMIN_ERRORS = {
     bad_amount: 'Amount sahi likhein (0 se zyada).', missing: 'Zaroori field khali hai.', no_client: 'Client nahi mila.',
     bad_courier: 'Courier chunein.', no_file: 'File chunein.', file_too_big: 'File 10 MB se choti honi chahiye.',
-    bad_file_type: 'Sirf PDF, Excel ya CSV file upload karein.', bad_setting: 'Charges 0 ya zyada, GST/Tax 0 se 100 % ke beech likhein.',
+    bad_file_type: 'Sirf PDF, Excel ya CSV file upload karein.', bad_setting: 'Charges 0 ya zyada, GST/Tax 0 se 100 % ke beech likhein.', no_courier: 'Kam az kam ek courier company tick karein.',
+    courier_not_allowed: 'Yeh courier company is client ke liye allowed nahi.',
     format_pending: 'Courier invoice ka format abhi set nahi hua — sample invoice milte hi Generate chalu ho jayega.',
     nothing_to_generate: 'Pehle courier ki invoice upload karein.',
     postex_token: 'PostEx token ghalat hai ya laga nahi.', postex_error: 'PostEx se jawab nahi aaya, thori der baad try karein.',
@@ -2299,16 +2301,22 @@
       const pickupCell = c => addrs.length
         ? `<select class="input adm-pick" data-k="pickupCode"><option value="">PostEx default</option>${addrs.map(a => `<option value="${esc(a.code)}" ${a.code === String(c.pickupCode) ? 'selected' : ''}>${esc(a.city)} — ${esc(a.address).slice(0, 40)} (${esc(a.code)})</option>`).join('')}</select>`
         : `<input class="input adm-pick" data-k="pickupCode" value="${esc(c.pickupCode)}" placeholder="Code (blank = default)">`;
+      // tick = company assigned to the client; its own 1st KG rate is optional (blank = same as 1st KG Charges)
+      const courierCell = c => `<div class="adm-cour">${[['PostEx','postexCharges'],['CityLine','citylineCharges']].map(([k, rk]) =>
+        `<div><label><input type="checkbox" data-cour="${k}" ${!c.couriers || c.couriers.includes(k) ? 'checked' : ''}> ${k}</label>
+          <input class="input adm-num" type="number" min="0" step="any" data-k="${rk}" value="${esc(c[rk])}" placeholder="Same rate" title="${k} ka alag 1st KG rate (khali = same)"></div>`).join('')}</div>`;
       main.innerHTML = `
         <h2>Client Setting</h2><p class="adm-sub">Har client ke parcel par kitne charges kaatne hain. Courier booking TCL ke apne account se hoti hai (Courier API).</p>
         <div class="adm-note">Har parcel: <b>Charges</b> = 1st kg rate + (vazan − 1 kg) × rate × Extra KG % (jitna vazan utna hisaab; 1 kg tak sirf 1st kg rate) · <b>GST</b> = Charges × GST % · <b>Govt Tax</b> = (COD − Charges − GST) × Tax % · Client ko milega = COD − Charges − GST − Tax. Returned parcel par COD 0 gina jata hai.</div>
+        <div class="adm-note"><b>Courier Companies:</b> jis company par tick ho wohi client ke account me milegi (Create Order / Shopify). Saath wala rate khali = 1st KG Charges hi lagenge; us company ka alag 1st KG rate chahiye to wahan likh dein (Extra KG %, GST, Tax dono ke liye same rehte hain).</div>
         <div class="adm-card"><div class="adm-table-wrap">
-          ${table(['Client', {t:'1st KG Charges (Rs)', num:1}, {t:'Extra KG %', num:1}, {t:'GST %', num:1}, {t:'Govt Tax %', num:1}, 'PostEx Pickup Address', 'Misaal: COD Rs 1,000', ''],
+          ${table(['Client', {t:'1st KG Charges (Rs)', num:1}, {t:'Extra KG %', num:1}, {t:'GST %', num:1}, {t:'Govt Tax %', num:1}, 'Courier Companies', 'PostEx Pickup Address', 'Misaal: COD Rs 1,000', ''],
             d.clients.map(c => `<tr data-id="${esc(c.id)}"><td><b>${esc(c.client)}</b><br><small>${esc(c.id)}${c.sheet ? ' · Sheet: ' + esc(c.sheet) : ''}</small></td>
               <td class="num"><input class="input adm-num" type="number" min="0" step="any" data-k="charges" value="${esc(c.charges)}"></td>
               <td class="num"><input class="input adm-num" type="number" min="0" max="100" step="any" data-k="extraPct" value="${esc(c.extraPct)}"></td>
               <td class="num"><input class="input adm-num" type="number" min="0" max="100" step="any" data-k="gst" value="${esc(c.gst)}"></td>
               <td class="num"><input class="input adm-num" type="number" min="0" max="100" step="any" data-k="tax" value="${esc(c.tax)}"></td>
+              <td>${courierCell(c)}</td>
               <td>${pickupCell(c)}</td>
               <td class="adm-eg"></td>
               <td><button class="btn btn-navy adm-mini" data-save>Save</button></td></tr>`),
@@ -2337,8 +2345,11 @@
         tr.querySelectorAll('input').forEach(i => i.oninput = () => preview(tr));
         tr.querySelector('[data-save]').onclick = async e => {
           const g = k => tr.querySelector(`[data-k="${k}"]`).value;
+          const couriers = [...tr.querySelectorAll('[data-cour]:checked')].map(x => x.dataset.cour);
+          if(!couriers.length) return toast('Kam az kam ek courier company tick karein.');
           busy(e.target, true);
-          const r = await admCall('admin_client_settings_save', {clientId:tr.dataset.id, charges:g('charges'), extraPct:g('extraPct'), gst:g('gst'), tax:g('tax'), pickupCode:g('pickupCode')});
+          const r = await admCall('admin_client_settings_save', {clientId:tr.dataset.id, charges:g('charges'), extraPct:g('extraPct'), gst:g('gst'), tax:g('tax'), pickupCode:g('pickupCode'),
+            couriers, postexCharges:g('postexCharges'), citylineCharges:g('citylineCharges')});
           if(r) toast(r.updated ? `Setting save ho gayi — ${r.updated} purane orders naye rates par update ho gaye.` : 'Setting save ho gayi.');
           busy(e.target, false);
         };
@@ -2485,7 +2496,8 @@
     missing: 'Star (*) wale saare khane bharein.', bad_phone: 'Customer Contact 03xxxxxxxxx (11 hindse) likhein.',
     bad_city: 'Delivery City list me se chunein.', dup_ref: 'Yeh Order Reference Number pehle istemal ho chuka hai.',
     bad_items: 'Items 1 ya zyada likhein.', bad_weight: 'Weight sahi likhein (kg).', bad_amount: 'Order Amount sahi likhein.',
-    bad_courier: 'Courier Company chunein.', no_client: 'Account nahi mila — dobara login karein.'
+    bad_courier: 'Courier Company chunein.', no_client: 'Account nahi mila — dobara login karein.',
+    courier_not_allowed: 'Yeh courier company aap ke account par active nahi — TCL se rabta karein.'
   };
   const fillList = (id, list) => { document.getElementById(id).innerHTML = list.map(v => `<option value="${esc(v)}">`).join(''); };
   let coCities = [], coPrev = {pickupCities:[], pickupAddresses:[], returnCities:[], returnAddresses:[]};
@@ -2502,6 +2514,15 @@
     if(coCities.length && val('coCity') && !coCities.includes(val('coCity'))) document.getElementById('coCity').value = '';
     hint.textContent = coCities.length ? `${courier} ${coCities.length} cities me deliver karta hai` : `${courier} ki cities abhi set nahi — TCL se rabta karein`;
   }
+  // keeps only the courier companies TCL allowed for this client (Admin → Client Setting); true when the choice changed
+  function setCourierOptions(id, list){
+    const sel = document.getElementById(id);
+    if(!sel || !Array.isArray(list) || !list.length) return false;
+    const was = sel.value;
+    sel.innerHTML = list.map(c => `<option>${esc(c)}</option>`).join('');
+    if(list.includes(was)) sel.value = was;
+    return sel.value !== was;
+  }
   async function initCreateOrder(){
     const form = document.getElementById('coForm');
     if(IS_STAFF){
@@ -2514,6 +2535,7 @@
     if(!r.ok) return;
     document.getElementById('coDate').value = r.today;                  // server's today; the field is read-only
     coPrev = r;
+    setCourierOptions('coCourier', r.couriers);
     fillList('coPickAddrList', r.pickupAddresses);
     fillList('coRetAddrList', r.returnAddresses);
     // pickup comes from the Business Profile; return follows pickup until the client changes it
@@ -3012,6 +3034,7 @@
       box.innerHTML = '<p class="adm-empty">Shopify se orders aa rahe hain…</p>';
       const [r] = await Promise.all([authApi('client_shopify_orders'), loadCities()]);
       if(!document.getElementById('pgList')) return;
+      if(r.ok && setCourierOptions('soCourier', r.couriers)) await loadCities();
       if(!r.ok){ box.innerHTML = `<p class="adm-empty">${esc(SHOPIFY_ERRORS[r.error] || r.message || 'Orders nahi aa sake.')}</p>`; return; }
       orders = r.orders; render();
     };
