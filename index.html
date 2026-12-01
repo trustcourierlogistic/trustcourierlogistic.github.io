@@ -822,6 +822,71 @@
     .w-stats b{font-size:26px}
     .w-btn{padding:10px 16px}
   }
+
+  /* ================= PORTAL 3D LOOK + ANIMATIONS (only after login: #app client/staff, #admin) ================= */
+  #app, #admin{--d3:0 1px 0 rgba(255,255,255,.9) inset, 0 1px 2px rgba(13,43,107,.06), 0 6px 14px rgba(13,43,107,.07), 0 18px 34px -16px rgba(13,43,107,.22);
+    --d3-hover:0 1px 0 rgba(255,255,255,.9) inset, 0 2px 4px rgba(13,43,107,.07), 0 14px 26px rgba(13,43,107,.10), 0 30px 48px -18px rgba(13,43,107,.30);
+    background:radial-gradient(1200px 500px at 85% -10%, rgba(242,193,78,.10), transparent 60%), radial-gradient(900px 500px at -10% 20%, rgba(22,60,140,.08), transparent 60%), var(--bg);
+    background-attachment:fixed}
+  /* raised cards */
+  #app .card, #admin .adm-card, #app .adm-stat, #admin .adm-stat{background:linear-gradient(180deg,#fff 0%,#fbfcff 100%);border:1px solid rgba(13,43,107,.06);box-shadow:var(--d3);
+    transition:transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s}
+  #app .card-today{background:linear-gradient(135deg,var(--navy-dark),var(--navy) 60%,var(--navy-2));border:none}
+  #app .adm-stat, #admin .adm-stat{transform-style:preserve-3d;will-change:transform}
+  #app .adm-stat:hover, #admin .adm-stat:hover{box-shadow:var(--d3-hover)}
+  #app .adm-stat b, #admin .adm-stat b{transform:translateZ(18px);text-shadow:0 2px 0 rgba(13,43,107,.06)}
+  #app .stat{box-shadow:0 1px 0 #fff inset, 0 3px 8px rgba(13,43,107,.06);background:linear-gradient(180deg,#fff,#f4f6fb)}
+  #app .stat:hover{box-shadow:var(--d3-hover);transform:translateY(-3px)}
+  /* 3D buttons: a darker "edge" under each button, pressed on click */
+  #app .btn, #admin .btn{position:relative;overflow:hidden;transition:transform .12s, box-shadow .12s, background .2s, filter .2s}
+  #app .btn-navy, #admin .btn-navy{background:linear-gradient(180deg,var(--navy-2),var(--navy));box-shadow:0 3px 0 var(--navy-dark), 0 8px 16px rgba(13,43,107,.25)}
+  #app .btn-gold, #admin .btn-gold{box-shadow:0 3px 0 #a87a0c, 0 8px 18px rgba(212,160,23,.35)}
+  #app .btn-light, #admin .btn-light{background:linear-gradient(180deg,#fff,#eef1f8);box-shadow:0 2px 0 #d5dbea, 0 4px 10px rgba(13,43,107,.08)}
+  #app .btn:hover, #admin .btn:hover{transform:translateY(-1px);filter:brightness(1.04)}
+  #app .btn:active, #admin .btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25), 0 2px 6px rgba(13,43,107,.2)}
+  .fx-ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:fxRipple .6s ease-out forwards;pointer-events:none}
+  @keyframes fxRipple{to{transform:scale(4);opacity:0}}
+  /* inputs look pressed in */
+  #app .input, #admin .input{box-shadow:inset 0 2px 4px rgba(13,43,107,.06)}
+  #app .input:focus, #admin .input:focus{box-shadow:inset 0 2px 4px rgba(13,43,107,.04), 0 0 0 3px rgba(242,193,78,.25)}
+  /* table header with depth */
+  #app th, #admin th{background:linear-gradient(180deg,var(--navy-2),var(--navy));box-shadow:0 3px 0 rgba(8,27,69,.25)}
+  #app tbody tr, #admin tbody tr{transition:transform .15s, box-shadow .15s}
+  #app tbody tr:hover, #admin tbody tr:hover{box-shadow:0 6px 14px -8px rgba(13,43,107,.35);transform:translateY(-1px)}
+  /* admin header + sidebar */
+  #admin .adm-top{box-shadow:0 2px 0 rgba(13,43,107,.04), 0 10px 24px -10px rgba(13,43,107,.25)}
+  #app .topbar{box-shadow:0 10px 24px -12px rgba(13,43,107,.25)}
+  #admin .adm-nav{box-shadow:inset -8px 0 18px -10px rgba(0,0,0,.45)}
+  #admin .adm-nav button{transition:transform .2s, background .2s, color .2s, box-shadow .2s}
+  #admin .adm-nav button:hover{transform:translateX(4px)}
+  #admin .adm-nav button.active{background:linear-gradient(180deg,var(--gold-2),var(--gold));box-shadow:0 3px 0 #a87a0c, 0 8px 18px rgba(0,0,0,.25);transform:translateX(4px)}
+  /* section enter: fade + rise with a little perspective, staggered */
+  .fx-in{animation:fxIn .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--fx-i,0) * 70ms)}
+  @keyframes fxIn{from{opacity:0;transform:perspective(900px) translateY(18px) rotateX(6deg)}to{opacity:1;transform:none}}
+  #app tbody tr, #admin tbody tr{animation:fxRow .4s ease-out backwards}
+  #app tbody tr:nth-child(2), #admin tbody tr:nth-child(2){animation-delay:.03s} #app tbody tr:nth-child(3), #admin tbody tr:nth-child(3){animation-delay:.06s}
+  #app tbody tr:nth-child(4), #admin tbody tr:nth-child(4){animation-delay:.09s} #app tbody tr:nth-child(5), #admin tbody tr:nth-child(5){animation-delay:.12s}
+  #app tbody tr:nth-child(6), #admin tbody tr:nth-child(6){animation-delay:.15s} #app tbody tr:nth-child(7), #admin tbody tr:nth-child(7){animation-delay:.18s}
+  #app tbody tr:nth-child(8), #admin tbody tr:nth-child(8){animation-delay:.21s} #app tbody tr:nth-child(n+9), #admin tbody tr:nth-child(n+9){animation-delay:.24s}
+  @keyframes fxRow{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+  /* progress bars grow, Loading text pulses */
+  #app .bar i, #app .cd-bar > *, #admin .bar i{transform-origin:left;animation:fxGrow .9s cubic-bezier(.2,.8,.2,1) backwards}
+  @keyframes fxGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .fx-loading{animation:fxPulse 1.1s ease-in-out infinite}
+  .fx-loading::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:50%;border:2px solid var(--gold);border-right-color:transparent;animation:fxSpin .8s linear infinite}
+  @keyframes fxPulse{50%{opacity:.55}}
+  @keyframes fxSpin{to{transform:rotate(360deg)}}
+  .toast{transition:transform .45s cubic-bezier(.2,1.4,.4,1), opacity .3s}
+  /* portal entrance right after login */
+  #app:not(.hidden) .topbar, #admin:not(.hidden) .adm-top{animation:fxDrop .5s cubic-bezier(.2,.8,.2,1) backwards}
+  #admin:not(.hidden) .adm-nav button{animation:fxSlide .45s cubic-bezier(.2,.8,.2,1) backwards}
+  #admin .adm-nav button:nth-child(2){animation-delay:.04s} #admin .adm-nav button:nth-child(3){animation-delay:.08s} #admin .adm-nav button:nth-child(4){animation-delay:.12s}
+  #admin .adm-nav button:nth-child(5){animation-delay:.16s} #admin .adm-nav button:nth-child(6){animation-delay:.2s} #admin .adm-nav button:nth-child(7){animation-delay:.24s} #admin .adm-nav button:nth-child(8){animation-delay:.28s}
+  @keyframes fxDrop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+  @keyframes fxSlide{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){
+    #app *, #admin *{animation:none!important;transition:none!important}
+  }
 </style>
 </head>
 <body>
@@ -3263,5 +3328,78 @@
   document.getElementById('cdRefresh').onclick = () => loadClientDashboard(true);
   document.getElementById('cdDays').onchange = () => loadClientDashboard();
 </script>
+<script>
+  /* ================= PORTAL ANIMATIONS (client / staff / admin after login) =================
+   * New page content rises in (staggered), stat numbers count up, stat cards tilt in 3D under the mouse,
+   * buttons get a ripple and "Loading…" lines spin. Nothing here changes data or page logic. */
+  (function(){
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const NUM = /^(Rs\s?)?(-?[\d,]+(?:\.\d+)?)(\s?%)?$/;
+    // count a stat number up from 0, keeping its "Rs" / "%" and decimals
+    function countUp(el){
+      if(calm || el.children.length || el.dataset.fxDone === el.textContent) return;
+      const m = el.textContent.trim().match(NUM);
+      if(!m) return;
+      const target = Number(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length;
+      if(!isFinite(target) || Math.abs(target) < 2) return;
+      const fmt = v => (m[1] || '') + v.toLocaleString('en-PK', {minimumFractionDigits: dec, maximumFractionDigits: dec}) + (m[3] || '');
+      const final = el.textContent, t0 = performance.now(), dur = 900;
+      el.dataset.fxDone = final;
+      let wrote = el.textContent = fmt(0);
+      // stops as soon as the page itself writes a new value; a timer puts the real value back even if frames are paused (hidden tab)
+      const done = () => { if(el.textContent === wrote) el.textContent = final; wrote = null; };
+      const step = t => {
+        if(wrote === null || el.textContent !== wrote) return;
+        const p = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 3);
+        if(p >= 1) return done();
+        el.textContent = wrote = fmt(target * e);
+        requestAnimationFrame(step);
+      };
+      setTimeout(() => { if(wrote !== null) done(); }, dur + 150);
+      requestAnimationFrame(step);
+    }
+    function enhance(root){
+      if(!root || root.nodeType !== 1) return;
+      const kids = root.matches('.adm-stats, .cd-grid') ? [...root.children] : [...root.children].filter(k => !k.matches('script,style'));
+      kids.forEach((k, i) => { k.classList.remove('fx-in'); void k.offsetWidth; k.style.setProperty('--fx-i', Math.min(i, 10)); k.classList.add('fx-in'); });
+      root.querySelectorAll('.adm-stat b, .stat b, .cd-grid b').forEach(countUp);
+      root.querySelectorAll('.adm-empty').forEach(p => p.classList.toggle('fx-loading', /^(Loading|.*aa rahe hain…|.*ho rahe hain…)/.test(p.textContent.trim())));
+    }
+    function watch(id){
+      const el = document.getElementById(id);
+      if(!el || calm) return;
+      new MutationObserver(muts => { if(muts.some(m => m.type === 'childList' && m.addedNodes.length)) enhance(el); }).observe(el, {childList: true});
+    }
+    ['admMain', 'page-sub', 'cdStats', 'cdInfo', 'cdDay', 'cdRatio'].forEach(watch);
+    // dashboard section itself rises when shown again
+    const dash = document.getElementById('page-dashboard');
+    if(dash && !calm) new MutationObserver(() => { if(!dash.classList.contains('hidden')) enhance(dash); }).observe(dash, {attributes: true, attributeFilter: ['class']});
+
+    if(calm) return;
+    // 3D tilt for stat cards under the mouse (not on touch screens)
+    const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if(fine){
+      document.addEventListener('mousemove', e => {
+        const card = e.target.closest && e.target.closest('#app .adm-stat, #admin .adm-stat');
+        document.querySelectorAll('.fx-tilt').forEach(c => { if(c !== card){ c.classList.remove('fx-tilt'); c.style.transform = ''; } });
+        if(!card) return;
+        const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+        card.classList.add('fx-tilt');
+        card.style.transform = `perspective(700px) rotateX(${(-y * 10).toFixed(2)}deg) rotateY(${(x * 12).toFixed(2)}deg) translateY(-4px)`;
+      }, {passive: true});
+    }
+    // ripple on portal buttons
+    document.addEventListener('pointerdown', e => {
+      const b = e.target.closest && e.target.closest('#app .btn, #admin .btn');
+      if(!b) return;
+      const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height), dot = document.createElement('span');
+      dot.className = 'fx-ripple';
+      dot.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
+      b.appendChild(dot);
+      setTimeout(() => dot.remove(), 650);
+    });
+  })();
+</script>
+
 </body>
 </html>
