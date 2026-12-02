@@ -1458,8 +1458,9 @@
   }
 
   function enterApp(user, token){
-    sessionToken = token || '';
+    sessionToken = token || ''; curRole = user.role;
     if(user.role === 'Admin'){ openAdmin(user); return; }
+    const want = takeRoute('client');
     const name = user.business || user.name || user.email.split('@')[0];
     document.querySelectorAll('.mName').forEach(el=>el.textContent=name);
     document.getElementById('ddName').textContent = name + (user.role === 'Admin' ? ' (Admin)' : '');
@@ -1470,9 +1471,9 @@
     document.getElementById('app').classList.remove('hidden');
     IS_STAFF = false; STAFF_BRANDS = []; dropOrders(); DASH = null;
     document.getElementById('staffBar').classList.add('hidden');
-    go('dashboard');
+    go(want && user.role !== 'Staff' ? want : 'dashboard');
     // orders are fetched alongside the dashboard, so the first list page opens without waiting
-    if(user.role === 'Staff') startStaff().then(() => { loadClientDashboard(); getOrders().catch(() => {}); });
+    if(user.role === 'Staff') startStaff().then(() => { loadClientDashboard(); getOrders().catch(() => {}); if(want) go(want); });
     else { loadClientDashboard(); getOrders().catch(() => {}); }
     window.scrollTo(0,0);
   }
@@ -1510,7 +1511,7 @@
   }
   function logout(){
     clearSession();
-    sessionToken = ''; dropOrders(); DASH = null;
+    sessionToken = ''; curRole = ''; dropOrders(); DASH = null;
     document.getElementById('app').classList.add('hidden');
     document.getElementById('admin').classList.add('hidden');
     showSite();
@@ -1528,6 +1529,7 @@
     loginMsg('');
     document.getElementById('site').classList.add('hidden');
     document.getElementById('login').classList.remove('hidden');
+    setUrl('/login');
     window.scrollTo(0,0);
   }
   function showSite(){
@@ -1535,6 +1537,7 @@
     document.getElementById('app').classList.add('hidden');
     document.getElementById('admin').classList.add('hidden');
     document.getElementById('site').classList.remove('hidden');
+    setUrl('/');
     window.scrollTo(0,0);
   }
   // live parcel status from the TCL system (status and route only, no customer details)
@@ -1759,6 +1762,7 @@
   };
   function go(page){
     curPage = page;
+    setUrl(clientPagePath(page));
     closeAll();
     document.getElementById('menu').classList.remove('show');
     const dash = document.getElementById('page-dashboard'), sub = document.getElementById('page-sub');
@@ -2096,7 +2100,7 @@
     document.getElementById('admUser').textContent = user.email;
     ['site','login','app'].forEach(id => document.getElementById(id).classList.add('hidden'));
     document.getElementById('admin').classList.remove('hidden');
-    admGo('dashboard');
+    admGo(takeRoute('admin') || 'dashboard');
     window.scrollTo(0,0);
   }
   document.getElementById('admNav').addEventListener('click', e => {
@@ -2111,6 +2115,7 @@
   }
   async function admGo(tabName){
     admTab = tabName;
+    setUrl(tabName === 'dashboard' ? '/admin' : '/admin/' + tabName);
     document.querySelectorAll('#admNav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
     const main = document.getElementById('admMain');
     main.innerHTML = '<p class="adm-empty">Loading…</p>';
@@ -2979,7 +2984,7 @@
     return wrap;
   };
   // courier logo on each slip: an image when one is set here (e.g. 'logos/cityline.png'), otherwise a wordmark
-  const COURIER_LOGOS = { PostEx: '', CityLine: 'logo.jpg' };   // CityLine slips carry the TCL logo (owner's choice)
+  const COURIER_LOGOS = { PostEx: '', CityLine: '/logo.jpg' };   // CityLine slips carry the TCL logo (owner's choice)
   const courierMark = c => COURIER_LOGOS[c] ? `<img class="awb-logo-img" src="${COURIER_LOGOS[c]}" alt="${esc(c)}">`
     : c === 'PostEx' ? '<span class="awb-mark awb-px">PostEx<i>.</i></span>'
     : c === 'CityLine' ? '<span class="awb-mark awb-cl">CityLine<small>COURIERS</small></span>'
@@ -3312,7 +3317,7 @@
       await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
       const i = d.invoice, c = d.client, t = d.totals;
       const kv = (k, v) => `<tr><td>${esc(k)}</td><td><b>${v}</b></td></tr>`;
-      const wrap = pdfWrap(1000, `<div class="ls-pdf cpr-pdf"><div class="ls-hd cpr-hd"><div class="cpr-brand"><img src="logo.jpg" alt="Trust Courier Logistic"><b>CASH PAYMENT RECEIPT</b></div><span>${esc(i.invoiceNo)} · ${esc(i.date)}</span></div>
+      const wrap = pdfWrap(1000, `<div class="ls-pdf cpr-pdf"><div class="ls-hd cpr-hd"><div class="cpr-brand"><img src="/logo.jpg" alt="Trust Courier Logistic"><b>CASH PAYMENT RECEIPT</b></div><span>${esc(i.invoiceNo)} · ${esc(i.date)}</span></div>
         <div class="cpr-top"><table>${kv('Merchant', esc(c.brand || c.name))}${kv('Merchant ID', esc(c.id))}${kv('Phone', esc(c.phone))}${kv('Bank', esc([c.bankName, c.accountTitle, c.accountNumber].filter(Boolean).join(' · ')) || '—')}</table>
           <table>${kv('Delivered parcels', t.delivered)}${kv('Returned parcels', t.returned)}${kv('COD collected', rs(t.cod))}${kv('Shipping charges', rs(t.charges))}${kv('GST', rs(t.gst))}${kv('Govt Tax', rs(t.tax))}${kv('Net payable', rs(t.net))}${kv('Status', esc(i.status))}</table></div>
         <table><thead><tr><th>#</th><th>Tracking</th><th>Order Ref</th><th>Customer</th><th>Destination</th><th>Status</th><th>COD</th><th>Shipping</th><th>GST</th><th>Govt Tax</th><th>Net</th></tr></thead><tbody>
@@ -3557,5 +3562,91 @@
   })();
 </script>
 
+<script>
+/* ---------- page addresses: trustcourierlogistic.com/dashboard, /order-logs, /admin/clients, /track/<number> ----------
+ * One page holds the whole site, so each screen writes its own address in the bar (history.pushState) and the
+ * Back button walks through them. GitHub Pages answers an unknown address with 404.html, which sends the visitor
+ * to /?r=<address>; the address is put back here and that screen is opened (after login when it is a portal page). */
+let curRole = '', wantRoute = null, routeLock = false, curPath = location.pathname;
+const routeSlug = s => String(s).toLowerCase().replace(/[()]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const PUBLIC_ROUTES = { '': 'w-home', home: 'w-home', track: 'w-track', services: 'w-services', 'weekly-payment': 'w-payments',
+  'how-it-works': 'w-how', brands: 'w-brands', cities: 'w-cities', faq: 'w-faq', contact: 'w-contact', 'become-a-merchant': 'w-contact' };
+function setUrl(path){
+  curPath = path;
+  if(routeLock) return;
+  try{ if(location.pathname !== path) history.pushState({}, '', path); }catch(e){}
+}
+function clientPagePath(page){ return '/' + (page === 'dashboard' ? 'dashboard' : routeSlug(page)); }
+function clientPageFor(s){
+  if(s === 'dashboard') return 'dashboard';
+  const names = Object.keys(section).concat(Object.keys(pages), [...document.querySelectorAll('#app [data-go]')].map(a => a.dataset.go));
+  return names.find(p => routeSlug(p) === s) || null;
+}
+function routeFromPath(path){
+  const p = decodeURIComponent(String(path || '/').split(/[?#]/)[0]).replace(/^\/+|\/+$/g, '').replace(/\/index\.html$|^index\.html$/i, '');
+  const low = p.toLowerCase();
+  if(low === 'admin') return {admin: 'dashboard'};
+  if(low.startsWith('admin/')){ const t = low.slice(6); return {admin: Object.prototype.hasOwnProperty.call(ADMIN_VIEWS, t) ? t : 'dashboard'}; }
+  if(low === 'login') return {login: true};
+  if(low.startsWith('track/')) return {site: 'w-track', tn: p.slice(6)};
+  if(Object.prototype.hasOwnProperty.call(PUBLIC_ROUTES, low)) return {site: PUBLIC_ROUTES[low]};
+  const c = clientPageFor(low);
+  return c ? {client: c} : {site: 'w-home'};
+}
+// the portal page an address asked for, handed over once to whoever logs in with the matching role
+function takeRoute(kind){
+  const w = wantRoute; wantRoute = null;
+  if(!w) return null;
+  if(kind === 'admin') return w.admin || null;
+  return w.client && w.client !== 'dashboard' ? w.client : null;
+}
+function openSiteSection(id, tn){
+  showSite();
+  try{ history.replaceState({}, '', '/' + (id && id !== 'w-home' ? '#' + id : '')); }catch(e){}
+  curPath = '/';
+  const el = id && id !== 'w-home' && document.getElementById(id);
+  // after images load, or the page is still growing and the jump lands short
+  const jump = () => setTimeout(() => el.scrollIntoView(), 80);
+  if(el){ if(document.readyState === 'complete') jump(); else window.addEventListener('load', jump, {once: true}); }
+  if(tn){ const inp = document.getElementById('siteTrackIn'); if(inp){ inp.value = tn; siteTrack({preventDefault(){}}); } }
+}
+function openRoute(r){
+  if(r.site){ openSiteSection(r.site, r.tn); return; }
+  if(r.login){ if(curRole) r = curRole === 'Admin' ? {admin: 'dashboard'} : {client: 'dashboard'}; else { showLogin(); return; } }
+  if(r.admin){
+    if(curRole === 'Admin'){ ['site','login','app'].forEach(id => document.getElementById(id).classList.add('hidden')); document.getElementById('admin').classList.remove('hidden'); admGo(r.admin); }
+    else if(curRole){ showApp(); go('dashboard'); }
+    else { wantRoute = r; showLogin(); }
+    return;
+  }
+  if(r.client){
+    if(curRole === 'Admin'){ ['site','login','app'].forEach(id => document.getElementById(id).classList.add('hidden')); document.getElementById('admin').classList.remove('hidden'); admGo('dashboard'); }
+    else if(curRole){ showApp(); go(r.client); }
+    else { wantRoute = r; showLogin(); }
+  }
+}
+function showApp(){
+  ['site','login','admin'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  document.getElementById('app').classList.remove('hidden');
+}
+window.addEventListener('popstate', () => {
+  // the website's own #section links stay plain page scrolling
+  if(location.pathname === '/' && !document.getElementById('site').classList.contains('hidden')) return;
+  routeLock = true;
+  try{ openRoute(routeFromPath(location.pathname)); } finally { routeLock = false; }
+  // e.g. Back to /login while still logged in shows the dashboard, so the bar is set to match
+  if(curPath !== location.pathname && !(curPath === '/' && location.pathname === '/')){ try{ history.replaceState({}, '', curPath); }catch(e){} }
+});
+(function(){
+  let path = location.pathname;
+  const q = new URLSearchParams(location.search).get('r');
+  if(q && q.charAt(0) === '/' && q.charAt(1) !== '/') path = q;
+  if(q){ try{ history.replaceState({}, '', path === '/' ? '/' + location.hash : path); }catch(e){} }
+  curPath = location.pathname;
+  const r = routeFromPath(path);
+  if(r.site && r.site === 'w-home' && !r.tn){ if(path !== '/' && !/^\/(index\.html)?$/i.test(path)) try{ history.replaceState({}, '', '/' + location.hash); }catch(e){} return; }
+  openRoute(r);
+})();
+</script>
 </body>
 </html>
