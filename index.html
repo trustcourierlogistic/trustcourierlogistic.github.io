@@ -910,6 +910,7 @@
   @media (prefers-reduced-motion: reduce){
     #app *, #admin *{animation:none!important;transition:none!important}
   }
+.rt-transit{display:inline-block;padding:2px 9px;border-radius:20px;background:#fff4d6;color:#8a5a00;font-weight:700;font-size:13px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -3144,14 +3145,16 @@
       });
       if(kind === 'city') MAIN_CITIES.forEach(c => { if(!merged[c.toLowerCase()]) merged[c.toLowerCase()] = {name: c, sent: 0, delivered: 0, returned: 0}; });
       if(kind === 'courier') ['PostEx','CityLine'].forEach(c => { if(!merged[c.toLowerCase()]) merged[c.toLowerCase()] = {name: c, sent: 0, delivered: 0, returned: 0}; });
-      const list = Object.values(merged).filter(r => (r.delivered + r.returned > 0 || kind === 'courier') && (!q || r.name.toLowerCase().includes(q))).sort((a, b) => (b.delivered + b.returned) - (a.delivered + a.returned) || a.name.localeCompare(b.name));
+      Object.values(merged).forEach(r => { r.transit = Math.max(0, r.sent - r.delivered - r.returned); });
+      const list = Object.values(merged).filter(r => (r.sent > 0 || kind === 'courier') && (!q || r.name.toLowerCase().includes(q))).sort((a, b) => (b.delivered + b.returned) - (a.delivered + a.returned) || a.name.localeCompare(b.name));
       const head = {courier: 'Courier', city: 'City', product: 'Product'}[kind];
-      box.innerHTML = table([head, {t:'Delivered', num:1}, {t:'Returned', num:1}, {t:'Total', num:1}, 'Delivery Ratio'],
+      box.innerHTML = table([head, {t:'Delivered', num:1}, {t:'Returned', num:1}, {t:'Total', num:1}, {t:'Rastay Mein', num:1}, 'Delivery Ratio'],
         // ratio of finished parcels only (delivered + returned); parcels still on the way are not part of it
         list.map(r => { const done = r.delivered + r.returned, dp = pct(r.delivered, done), rp = done ? Math.round((100 - dp) * 10) / 10 : 0;
           return `<tr><td><b>${esc(r.name)}</b></td><td class="num">${r.delivered}</td><td class="num">${r.returned}</td><td class="num">${done}</td>
-            <td style="min-width:180px">${done ? `<div class="cd-bar rt-bar"><span class="ok" style="width:${dp}%"></span><span class="bad" style="width:${rp}%"></span></div><small>${dp}% delivered · ${rp}% return</small>` : '<small>Abhi koi delivered / return nahi</small>'}</td></tr>`; }),
-        'Is period me koi delivered / return parcel nahi.');
+            <td class="num">${r.transit ? `<span class="rt-transit">🚚 ${r.transit}</span>` : '<small>0</small>'}</td>
+            <td style="min-width:180px">${done ? `<div class="cd-bar rt-bar"><span class="ok" style="width:${dp}%"></span><span class="bad" style="width:${rp}%"></span></div><small>${dp}% delivered · ${rp}% return</small>` : '<small>Abhi koi delivered / return nahi — sab parcel rastay mein</small>'}</td></tr>`; }),
+        'Is period me koi parcel nahi.');
     };
     const load = async () => {
       box.innerHTML = '<p class="adm-empty">Loading…</p>';
