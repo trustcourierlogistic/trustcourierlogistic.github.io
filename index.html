@@ -1208,7 +1208,7 @@
         <input class="input" type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" required>
       </div>
       <div class="row-between">
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="loginRemember" checked> Remember me</label>
+        <input type="checkbox" id="loginRemember" hidden>
         <a href="#" onclick="forgotPassword();return false">Forgot password?</a>
       </div>
       <button class="btn btn-gold btn-block" type="submit" id="loginBtn">LOGIN</button>
@@ -3451,7 +3451,7 @@
     box.innerHTML = list.length ? `<p class="pg-note">${list.length} orders${cfg.period ? ' · ' + (d ? 'Pichle ' + d + ' din' : 'Shuru se ab tak') : ''} · COD: <b>${rs(tot('cod'))}</b>${cfg.money ? ' · Net: <b>' + rs(tot('net')) + '</b>' : ''}</p>
       <table class="adm-table"><thead><tr><th>Date</th><th>Order Ref</th><th>Tracking</th><th>Customer</th><th>City</th><th>Status</th><th class="num">COD</th>${cfg.money ? '<th class="num">Net</th><th>Payment</th>' : ''}</tr></thead><tbody>
       ${list.map(o => `<tr data-q="${esc([o.ref, o.tracking, o.customer, o.city, o.brand].join(' ').toLowerCase())}"><td>${esc(o.date)}</td><td><b>${esc(o.ref)}</b>${multi ? `<br><small class="brand-tag">${esc(o.brand)}</small>` : ''}</td><td>${esc(o.tracking) || '—'}</td>
-        <td>${esc(o.customer)}</td><td>${esc(o.city)}</td><td>${statusPill(o.status)}</td><td class="num">${rs(o.cod)}</td>${cfg.money ? `<td class="num">${rs(o.net)}</td><td>${esc(o.payment) || 'Pending'}</td>` : ''}</tr>`).join('')}</tbody></table>`
+        <td>${esc(o.customer)}</td><td>${esc(o.city)}</td><td>${statusPill(o.status)}${o.statusAt ? `<small class="ol-stat-at">Last update: ${esc(o.statusAt)}</small>` : ''}</td><td class="num">${rs(o.cod)}</td>${cfg.money ? `<td class="num">${rs(o.net)}</td><td>${esc(o.payment) || 'Pending'}</td>` : ''}</tr>`).join('')}</tbody></table>`
       : '<p class="adm-empty">Is card me abhi koi order nahi.</p>';
     const search = document.getElementById('pgSearch');
     search.oninput = () => { const q = search.value.trim().toLowerCase(); box.querySelectorAll('tbody tr').forEach(tr => tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'); };
@@ -3641,6 +3641,8 @@ window.addEventListener('popstate', () => {
   if(curPath !== location.pathname && !(curPath === '/' && location.pathname === '/')){ try{ history.replaceState({}, '', curPath); }catch(e){} }
 });
 (function(){
+  // owner's choice: every page load (refresh, new tab, typed address) starts logged out — the password is asked again
+  clearSession();
   let path = location.pathname;
   const q = new URLSearchParams(location.search).get('r');
   if(q && q.charAt(0) === '/' && q.charAt(1) !== '/') path = q;
