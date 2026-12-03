@@ -3431,7 +3431,9 @@
     'Total Orders': {period: 1, f: () => true},
     'Delivered Orders': {period: 1, f: o => dDelivered(o.status)},
     'Returned Orders': {period: 1, f: o => dReturned(o.status)},
-    'In Transit Orders': {period: 1, f: o => !dDelivered(o.status) && !dReturned(o.status) && !(o.status === 'Unbooked' && !String(o.tracking || '').trim())},
+    // on the way to the customer only: not Un-Dispatched, not RTO / return / cancel (same rule as the server's isOnTheWay)
+    'In Transit Orders': {period: 1, f: o => !!String(o.tracking || '').trim() && !dDelivered(o.status) && !dReturned(o.status)
+      && !/^(un-?booked|booked|cancelled)$/i.test(String(o.status).trim()) && !/\b(rto|return|returned|returning|cancel|cancelled|canceled)\b/i.test(String(o.status))},
     'Payment Pending Orders': {money: 1, f: o => (dDelivered(o.status) || dReturned(o.status)) && o.payment !== 'Settled'},
     'Payment Settled Orders': {money: 1, f: o => (dDelivered(o.status) || dReturned(o.status)) && o.payment === 'Settled'}
   };
