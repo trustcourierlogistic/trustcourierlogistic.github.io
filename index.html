@@ -911,6 +911,7 @@
     #app *, #admin *{animation:none!important;transition:none!important}
   }
 .rt-transit{display:inline-block;padding:2px 9px;border-radius:20px;background:#fff4d6;color:#8a5a00;font-weight:700;font-size:13px;white-space:nowrap}
+.ol-stat-at{display:block;margin-top:4px;font-size:11px;color:#6b7a99;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2931,11 +2932,11 @@
         <table class="adm-table"><thead><tr><th>Date</th><th>Order Ref</th><th>Tracking</th><th>Courier</th><th>Customer</th><th>Address</th><th>Product</th><th class="num">Items</th><th class="num">Weight</th><th class="num">COD</th><th>Status</th></tr></thead><tbody>
         ${list.map(o => `<tr><td>${esc(o.date)}</td><td><b>${esc(o.ref)}</b>${IS_STAFF ? `<br><small class="brand-tag">${esc(brandOf(o))}</small>` : ''}</td><td>${esc(o.tracking) || '—'}</td><td>${esc(o.courier) || '—'}</td>
           <td>${esc(o.customer)}<br><small>${esc(o.phone)}</small></td><td>${orderAddr(o)}</td><td>${esc(o.detail) || '—'}</td><td class="num">${esc(o.items)}</td>
-          <td class="num">${o.weight ? esc(o.weight) + ' kg' : '—'}</td><td class="num">${rs(o.amount)}</td><td>${statusPill(o.status)}</td></tr>`).join('')}</tbody></table>`
+          <td class="num">${o.weight ? esc(o.weight) + ' kg' : '—'}</td><td class="num">${rs(o.amount)}</td><td>${statusPill(o.status)}${o.statusAt ? `<small class="ol-stat-at">Last update: ${esc(o.statusAt)}</small>` : ''}</td></tr>`).join('')}</tbody></table>`
         : '<p class="adm-empty">Is date range / status me koi order nahi.</p>';
     };
     const cols = [['Date','date'],['Order Ref','ref'],['Tracking','tracking'],['Courier','courier'],['Customer','customer'],['Phone','phone'],['City','city'],
-      ['Address','address'],['Product','detail'],['Items','items'],['Weight (kg)','weight'],['COD','amount'],['Status','status'],['Load Sheet','loadSheet']];
+      ['Address','address'],['Product','detail'],['Items','items'],['Weight (kg)','weight'],['COD','amount'],['Status','status'],['Last Status Update','statusAt'],['Load Sheet','loadSheet']];
     const fileName = ext => `TCL-Orders-${val('olFrom') || 'all'}-to-${val('olTo') || 'today'}.${ext}`;
     document.getElementById('olXls').onclick = async e => {
       if(!list.length){ toast('Is filter me koi order nahi.'); return; }
