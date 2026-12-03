@@ -1200,8 +1200,8 @@
       <h2 class="login-h">Welcome Back 👋</h2>
       <p class="sub">Login to your merchant account</p>
       <div class="field">
-        <label>Email ya Username</label>
-        <input class="input" type="text" id="loginUser" placeholder="merchant@example.com ya username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label>Email or Username</label>
+        <input class="input" type="text" id="loginUser" placeholder="merchant@example.com or username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       </div>
       <div class="field">
         <label>Password</label>
@@ -1259,7 +1259,7 @@
         <div class="menu-item no-staff">
           <button class="menu-link" onclick="toggleMenu(this)">Delivery Ratio <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="mega">
-            <div class="mega-intro"><h4>Delivery Ratio</h4><p>Dekhein kaun sa courier, shehar aur product sab se behtar deliver hota hai.</p></div>
+            <div class="mega-intro"><h4>Delivery Ratio</h4><p>See which courier, city and product deliver best.</p></div>
             <div class="mega-col">
               <h5>Delivery Check</h5>
               <a href="#" data-go="Courier Delivery Check">Courier Delivery Check</a>
@@ -1297,7 +1297,7 @@
           <button class="icon-btn" onclick="toggleDD('ddNotif',event)" title="Notifications"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg></button>
           <div class="dropdown" id="ddNotif">
             <div class="dd-head"><b>Notifications</b></div>
-            <div class="notif">Abhi koi notification nahi.</div>
+            <div class="notif">No notifications.</div>
           </div>
         </div>
         <div style="position:relative">
@@ -1413,7 +1413,7 @@
       e.target.reset();
       toast('Shukriya! Aapka account review ho raha hai. Approve hote hi aap Login kar sakenge.');
     }catch(err){
-      toast('Internet connection check karein, phir dobara try karein.');
+      toast('Please check your internet connection and try again.');
     }finally{
       btn.disabled = false; btn.textContent = 'Create Merchant Account';
     }
@@ -1429,12 +1429,12 @@
     m.textContent = text; m.classList.toggle('ok', !!ok); m.classList.toggle('hidden', !text);
   }
   const LOGIN_ERRORS = {
-    invalid: 'Email/Username ya password ghalat hai.',
-    missing: 'Email/Username aur password dono likhein.',
-    inactive: 'Yeh account band hai. Trust Courier se rabta karein.',
-    pending: 'Aapka account abhi review me hai. Approve hote hi login ho sakega.',
-    locked: 'Bohat zyada ghalat koshishen. 15 minute baad try karein.',
-    expired: 'Session khatam ho gaya, dobara login karein.'
+    invalid: 'Incorrect email/username or password.',
+    missing: 'Please enter your email/username and password.',
+    inactive: 'This account is disabled. Please contact Trust Courier.',
+    pending: 'Your account is under review. You can log in once it is approved.',
+    locked: 'Too many failed attempts. Please try again in 15 minutes.',
+    expired: 'Your session has expired. Please log in again.'
   };
 
   // text/plain keeps the request "simple", so Apps Script doesn't need a CORS preflight
@@ -1454,7 +1454,7 @@
   // calls that need the logged-in user; an expired/blocked session sends them back to login
   async function authApi(action, data){
     const r = await loginApi(Object.assign({action, token:sessionToken}, data || {}));
-    if(!r.ok && ['expired','inactive','forbidden'].includes(r.error)){ logout(); toast(LOGIN_ERRORS[r.error] || 'Dobara login karein.'); }
+    if(!r.ok && ['expired','inactive','forbidden'].includes(r.error)){ logout(); toast(LOGIN_ERRORS[r.error] || 'Please log in again.'); }
     return r;
   }
 
@@ -1480,12 +1480,12 @@
   }
   async function doLogin(e){
     e.preventDefault();
-    if(!LOGIN_API){ loginMsg('Merchant login abhi setup ho raha hai. WhatsApp par rabta karein.'); return; }
+    if(!LOGIN_API){ loginMsg('Merchant login is being set up. Please contact us on WhatsApp.'); return; }
     const btn = document.getElementById('loginBtn');
     btn.disabled = true; btn.textContent = 'LOGGING IN…'; loginMsg('');
     try{
       const r = await loginApi({action:'login', email:document.getElementById('loginUser').value.trim(), password:document.getElementById('loginPass').value});
-      if(!r.ok){ loginMsg(LOGIN_ERRORS[r.error] || 'Login nahi ho saka. Dobara try karein.'); return; }
+      if(!r.ok){ loginMsg(LOGIN_ERRORS[r.error] || 'Login failed. Please try again.'); return; }
       document.getElementById('loginPass').value = '';
       try{
         const store = document.getElementById('loginRemember').checked ? localStorage : sessionStorage;
@@ -1493,7 +1493,7 @@
       }catch(err){}
       enterApp(r.user, r.token);
     }catch(err){
-      loginMsg('Internet connection check karein, phir dobara try karein.');
+      loginMsg('Please check your internet connection and try again.');
     }finally{
       btn.disabled = false; btn.textContent = 'LOGIN';
     }
@@ -1501,14 +1501,14 @@
   // a random new password is emailed to the account (the reply is the same for unknown emails)
   async function forgotPassword(){
     const email = document.getElementById('loginUser').value.trim();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && !/^[a-z0-9][a-z0-9._-]{2,29}$/i.test(email)){ loginMsg('Pehle upar apna Email ya Username likhein, phir Forgot password dabayein.'); return; }
-    if(!LOGIN_API){ loginMsg('Merchant login abhi setup ho raha hai.'); return; }
-    loginMsg('Bhej rahe hain…', true);
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && !/^[a-z0-9][a-z0-9._-]{2,29}$/i.test(email)){ loginMsg('Enter your email or username above, then click Forgot password.'); return; }
+    if(!LOGIN_API){ loginMsg('Merchant login is being set up.'); return; }
+    loginMsg('Sending…', true);
     try{
       const r = await loginApi({action:'forgot', email});
-      if(r.ok) loginMsg('Agar yeh account TCL me registered aur active hai to naya password us ki email par bhej diya gaya hai. Inbox (aur Spam) check karein.', true);
-      else loginMsg(r.error === 'busy' || r.error === 'mail_failed' ? 'Abhi email nahi ja saki — thori der baad try karein ya WhatsApp 0305-8391111 karein.' : 'Email ya Username sahi likhein.');
-    }catch(err){ loginMsg('Internet connection check karein.'); }
+      if(r.ok) loginMsg('If this account is registered and active, a new password has been sent to its email. Please check your inbox (and spam).', true);
+      else loginMsg(r.error === 'busy' || r.error === 'mail_failed' ? 'Email could not be sent. Please try again later or WhatsApp 0305-8391111.' : 'Please enter a valid email or username.');
+    }catch(err){ loginMsg('Please check your internet connection.'); }
   }
   function logout(){
     clearSession();
@@ -1694,12 +1694,12 @@
   async function trackOrder(e){
     e.preventDefault();
     const v = document.getElementById('trackInput').value.trim();
-    if(!v){ toast('Tracking number ya Order Ref likhein'); return; }
+    if(!v){ toast('Tracking number or order ref'); return; }
     try{
       const r = await getOrders();
       const o = r.ok && r.orders.find(o => o.tracking === v || o.ref.toLowerCase() === v.toLowerCase());
-      toast(o ? `${o.ref}${o.tracking ? ' · ' + o.tracking : ''} — ${o.status} (${o.city})` : 'Is number ka koi order aap ke account me nahi mila.');
-    }catch(err){ toast('Internet connection check karein.'); }
+      toast(o ? `${o.ref}${o.tracking ? ' · ' + o.tracking : ''} — ${o.status} (${o.city})` : 'No order with this number in your account.');
+    }catch(err){ toast('Please check your internet connection.'); }
   }
 
   /* ---------- staff (office) mode: one login for every active brand ----------
@@ -1747,7 +1747,7 @@
     document.getElementById('sbAll').onchange = e => { staffSel = e.target.checked ? STAFF_BRANDS.map(b => b.id) : STAFF_BRANDS.slice(0, 1).map(b => b.id); apply(); };
     bar.querySelectorAll('.sbOne').forEach(c => c.onchange = () => {
       const picked = [...bar.querySelectorAll('.sbOne:checked')].map(x => x.value);
-      if(!picked.length){ c.checked = true; toast('Kam az kam ek brand chunein.'); return; }
+      if(!picked.length){ c.checked = true; toast('Select at least one brand.'); return; }
       staffSel = picked; apply();
     });
   }
@@ -1811,7 +1811,7 @@
         <button type="button" class="btn co-close" onclick="go('dashboard')">Close</button>
       </div></form>`;
     },
-    'Cancel Order': () => `<div class="card"><p class="pg-note"><b>Unbooked</b> orders, aur CityLine ke woh orders jo courier ne abhi nahi uthaye, cancel ho sakte hain. PostEx par book order ke liye TCL se rabta karein.</p><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
+    'Cancel Order': () => `<div class="card"><p class="pg-note"><b>Unbooked</b> orders, and CityLine orders not yet picked up, can be cancelled. For booked PostEx orders, please contact TCL.</p><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
     'Order Logs': () => `<div class="card"><div class="ol-filter">
         <div class="co-field"><label>Start Date</label><input class="input" type="date" id="olFrom"></div>
         <div class="co-field"><label>End Date</label><input class="input" type="date" id="olTo"></div>
@@ -1819,13 +1819,13 @@
         <div class="co-field"><label>&nbsp;</label><button class="btn btn-navy" id="olGo" type="button">Search</button></div>
         <div class="co-field"><label>Download</label><div class="ol-dl"><button class="btn btn-light" id="olPdf" type="button">PDF</button><button class="btn btn-light" id="olXls" type="button">Excel</button></div></div>
       </div><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
-    'Airway Bills': () => `<div class="card"><p class="pg-note">Booked orders jin ki load sheet abhi nahi bani. Load sheet banne ke baad order yahan se hat jata hai — dobara print ke liye <a href="#" class="adm-link" data-go="Again Airway Bill">Again Airway Bill</a>.</p><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
+    'Airway Bills': () => `<div class="card"><p class="pg-note">Booked orders without a load sheet. An order leaves this list once its load sheet is created. To reprint, use <a href="#" class="adm-link" data-go="Again Airway Bill">Again Airway Bill</a>.</p><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
       <div style="text-align:right;margin-top:16px"><button class="btn btn-gold" id="pgPrint">Download AWB PDF</button></div></div>`,
-    'Again Airway Bill': () => `<div class="card"><p class="pg-note">Har booked order yahan hai (load sheet wale bhi). Jis ki slip gum ho gayi ho, select kar ke dobara AWB nikalein.</p>
+    'Again Airway Bill': () => `<div class="card"><p class="pg-note">All booked orders, including those on a load sheet. Select any order to reprint its airway bill.</p>
       <div class="ol-filter"><div class="co-field"><label>Search</label><input class="input" id="pgSearch" placeholder="Tracking / Order Ref / Customer"></div></div>
       <div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
       <div style="text-align:right;margin-top:16px"><button class="btn btn-gold" id="pgPrint">Download AWB PDF</button></div></div>`,
-    'Un-Dispatched Orders': () => `<div class="card"><p class="pg-note">Yeh orders courier par book hain lekin abhi courier ne pick nahi kiye. Slip gum ho gayi ho to select kar ke dobara print karein.</p><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
+    'Un-Dispatched Orders': () => `<div class="card"><p class="pg-note">These orders are booked but not yet picked up by the courier. Select to reprint a slip.</p><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
       <div style="text-align:right;margin-top:16px"><button class="btn btn-gold" id="pgPrint">Download AWB PDF</button></div></div>`,
     'Total Orders': () => DASH_PAGE(),
     'Delivered Orders': () => DASH_PAGE(),
@@ -1833,16 +1833,16 @@
     'In Transit Orders': () => DASH_PAGE(),
     'Payment Pending Orders': () => DASH_PAGE(),
     'Payment Settled Orders': () => DASH_PAGE(),
-    'Generate Load Sheet': () => `<div class="card"><p class="pg-note">Courier chunein — us ke saare booked orders khud select ho jayenge (chahein to kuch hata dein). Phir Generate dabayein; yeh orders Airway Bills list se hat jayenge.</p>
+    'Generate Load Sheet': () => `<div class="card"><p class="pg-note">Select a courier — all its booked orders are selected (you can untick any). Then click Generate; these orders leave the Airway Bills list.</p>
       <div class="ol-filter"><div class="co-field"><label>Courier</label><select class="input" id="lsCourier"><option value="">— Courier chunein —</option><option>PostEx</option><option>CityLine</option></select></div><div class="co-field"><label>&nbsp;</label><small class="co-hint" id="lsCount"></small></div></div><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
       <div style="text-align:right;margin-top:16px"><button class="btn btn-gold" id="pgLoad">Generate Load Sheet</button></div></div>`,
     'Load Sheet Logs': () => `<div class="card"><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
     'Cash Payment Receipts (CPR)': () => `<div class="card"><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
-    'New Packaging Request': () => `<div class="card"><p class="adm-sub" style="margin-bottom:14px">TCL ke flyers, tape aur packing rolls — quantity likhein aur request bhejein. TCL confirm kar ke rabta karega.</p><div id="pkBox"><p class="adm-empty">Loading…</p></div></div>`,
+    'New Packaging Request': () => `<div class="card"><p class="adm-sub" style="margin-bottom:14px">TCL flyers, tape and packing rolls — enter quantities and send your request. TCL will confirm and contact you.</p><div id="pkBox"><p class="adm-empty">Loading…</p></div></div>`,
     'Packaging Logs': () => `<div class="card"><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
     'Business Profile': () => `<form class="card co-form" id="pgForm" novalidate><h3 class="co-title">Business Profile</h3><div class="co-grid">
       <div class="co-field"><label>Business Name <span class="co-req">*</span></label><input class="input" id="bpBrand" maxlength="120"></div>
-      <div class="co-field"><label>Username <small>(login ke liye, optional)</small></label><input class="input" id="bpUser" maxlength="30" placeholder="jaise: twistymart" autocapitalize="none" spellcheck="false"><small class="co-hint">Login par email ki jagah yeh bhi likh sakte hain.</small></div>
+      <div class="co-field"><label>Username <small>(for login, optional)</small></label><input class="input" id="bpUser" maxlength="30" placeholder="jaise: twistymart" autocapitalize="none" spellcheck="false"><small class="co-hint">Can be used instead of email to log in.</small></div>
       <div class="co-field"><label>Phone <span class="co-req">*</span></label><input class="input" id="bpPhone" placeholder="03xxxxxxxxx" inputmode="numeric" maxlength="13"></div>
       <div class="co-field"><label>CNIC</label><input class="input" id="bpCnic" placeholder="xxxxx-xxxxxxx-x" maxlength="15"></div>
       <div class="co-field"><label>City <span class="co-req">*</span></label><input class="input" id="bpCity" list="bpCityList" placeholder="Search" autocomplete="off"><datalist id="bpCityList"></datalist><small class="co-hint" id="bpCityHint"></small></div>
@@ -1851,32 +1851,32 @@
     'Bank Details': () => `<form class="card co-form" id="pgForm" novalidate><h3 class="co-title">Bank Details</h3><div class="co-grid">
       <div class="co-field"><label>Bank Name <span class="co-req">*</span></label><input class="input" id="bkBank" list="bkBankList" maxlength="80"><datalist id="bkBankList">${['Meezan Bank','HBL','UBL','MCB','Allied Bank','Bank Alfalah','Faysal Bank','Bank Al Habib','Askari Bank','Standard Chartered','JazzCash','Easypaisa'].map(b => `<option value="${b}">`).join('')}</datalist></div>
       <div class="co-field"><label>Account Title <span class="co-req">*</span></label><input class="input" id="bkTitle" maxlength="120"></div>
-      <div class="co-field co-wide"><label>IBAN / Account Number <span class="co-req">*</span></label><input class="input" id="bkNum" placeholder="PK00XXXX… ya account number" maxlength="40"></div>
+      <div class="co-field co-wide"><label>IBAN / Account Number <span class="co-req">*</span></label><input class="input" id="bkNum" placeholder="PK00XXXX… or account number" maxlength="40"></div>
       </div><div class="login-msg hidden" id="pgMsg"></div><button class="btn btn-gold">Save</button></form>`,
     'Change Password': () => `<form class="card co-form" id="pgForm" style="max-width:520px" novalidate><h3 class="co-title">Change Password</h3>
       <div class="co-field"><label>Old Password <span class="co-req">*</span></label><input class="input" type="password" id="cpOld" autocomplete="current-password"></div>
-      <div class="co-field"><label>New Password <span class="co-req">*</span></label><input class="input" type="password" id="cpNew" autocomplete="new-password" placeholder="Kam az kam 8 characters"></div>
+      <div class="co-field"><label>New Password <span class="co-req">*</span></label><input class="input" type="password" id="cpNew" autocomplete="new-password" placeholder="At least 8 characters"></div>
       <div class="co-field"><label>Confirm Password <span class="co-req">*</span></label><input class="input" type="password" id="cpConfirm" autocomplete="new-password"></div>
       <div class="login-msg hidden" id="pgMsg"></div><button class="btn btn-gold">Update Password</button></form>`,
     'Shopify Integration': () => `<form class="card co-form" id="spForm" novalidate><h3 class="co-title">Shopify Integration</h3>
       <p class="pg-note" id="spState">Loading…</p>
-      <p class="pg-note">Store jodne ke baad <b>Shopify Orders</b> page par aap ke store ke open orders aayenge. Jo orders aap chunein ge sirf woh courier par book honge, aur Shopify me tracking number ke sath <b>Fulfilled</b> ho jayenge. Khud-ba-khud koi order book nahi hota.</p>
+      <p class="pg-note">After connecting your store, the <b>Shopify Orders</b> page shows your open store orders. Only the orders you select are booked, and in Shopify they are marked <b>Fulfilled</b> with the tracking number. Nothing is booked automatically.</p>
       <div class="co-field"><label>Store address <span class="co-req">*</span></label><input class="input" id="spStore" placeholder="mystore.myshopify.com"></div>
-      <div class="co-field"><label>Admin API access token <small>(shpat_… — agar purani custom app hai)</small></label><input class="input" id="spToken" autocomplete="off" placeholder="shpat_xxxxxxxx"></div>
-      <p class="pg-note" style="margin-top:-6px">— ya Shopify Dev Dashboard app ke —</p>
+      <div class="co-field"><label>Admin API access token <small>(shpat_… — for an older custom app)</small></label><input class="input" id="spToken" autocomplete="off" placeholder="shpat_xxxxxxxx"></div>
+      <p class="pg-note" style="margin-top:-6px">— or for a Shopify Dev Dashboard app —</p>
       <div class="co-grid"><div class="co-field"><label>Client ID</label><input class="input" id="spCid" autocomplete="off"></div>
         <div class="co-field"><label>Client Secret</label><input class="input" id="spSecret" type="password" autocomplete="off"></div></div>
       <ol class="sp-steps">
-        <li>Shopify <b>Dev Dashboard</b> (ya purane store me <b>Settings → Apps → Develop apps</b>) me nayi app banayein, naam "TCL". App URL me <code>https://trustcourierlogistic.com</code> likh dein; "Embed app in Shopify admin" ka tick hata dein.</li>
-        <li>Scopes ke khane me yeh line bilkul aise hi copy karein (aakhir me full stop nahi):<br><code class="sp-scopes">read_orders,write_orders,read_merchant_managed_fulfillment_orders,write_merchant_managed_fulfillment_orders</code></li>
-        <li>App install karein, phir token (ya Client ID + Secret) upar paste kar ke <b>Connect</b> dabayein.</li>
+        <li>Shopify <b>Dev Dashboard</b> (or, in older stores, <b>Settings → Apps → Develop apps</b>), create a new app named "TCL". In App URL enter <code>https://trustcourierlogistic.com</code> and untick "Embed app in Shopify admin".</li>
+        <li>Copy this line exactly into Scopes (no full stop at the end):<br><code class="sp-scopes">read_orders,write_orders,read_merchant_managed_fulfillment_orders,write_merchant_managed_fulfillment_orders</code></li>
+        <li>Install the app, then paste the token (or Client ID + Secret) above and click <b>Connect</b> dabayein.</li>
       </ol>
       <div class="login-msg hidden" id="pgMsg"></div>
       <div class="co-btns" style="justify-content:flex-start"><button class="btn co-save">Connect</button><button class="btn co-close hidden" type="button" id="spOff">Disconnect</button></div></form>`,
     'Shopify Orders': () => `<div class="card"><div class="ol-filter">
         <div class="co-field"><label>Courier</label><select class="input" id="soCourier"><option>PostEx</option><option>CityLine</option></select></div>
         <div class="co-field"><label>&nbsp;</label><button class="btn btn-navy" id="soLoad" type="button">⟳ Orders laayen</button></div>
-      </div><p class="pg-note">Shopify ke open, unfulfilled orders. City courier ki list se milni chahiye; weight khali ho to 1 kg. Ek dafa me ${15} orders tak.</p>
+      </div><p class="pg-note">Open, unfulfilled Shopify orders. The city must match the courier list; empty weight counts as 1 kg. Up to ${15} orders at a time.</p>
       <div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
       <div style="text-align:right;margin-top:16px"><button class="btn btn-gold" id="soBook">Book Selected</button></div></div>`,
     'Finance Report': () => `<div class="card"><div class="ol-filter">
@@ -1890,7 +1890,7 @@
     'Cities Delivery Check': () => RATIO_PAGE(true, 'Shehar dhoondein'),
     'Product Delivery Check': () => RATIO_PAGE(true, 'Product dhoondein')
   };
-  const SOON = text => `<div class="card"><div class="empty"><h3>Jald aa raha hai</h3><p>${text}</p></div></div>`;
+  const SOON = text => `<div class="card"><div class="empty"><h3>Coming soon</h3><p>${text}</p></div></div>`;
 
   /* pages that load real data after they render (see go()) */
   const PAGE_INIT = {
@@ -1923,14 +1923,14 @@
   };
 
   /* ---------- client portal: packaging (flyers, tape, rolls TCL sells) ---------- */
-  const PACK_ERRORS = { missing: 'Kam az kam ek product ki quantity likhein.', bad_qty: 'Quantity sahi likhein (0 se zyada).',
-    pack_unavailable: 'Yeh product ab available nahi — page dobara kholein.', too_many: 'Ek request me 20 products tak.' };
+  const PACK_ERRORS = { missing: 'Enter a quantity for at least one product.', bad_qty: 'Enter a valid quantity (more than 0).',
+    pack_unavailable: 'This product is no longer available. Please reload the page.', too_many: 'Up to 20 products per request.' };
   async function initPackRequest(){
     const box = document.getElementById('pkBox');
     const r = await authApi('client_packaging');
     if(!document.getElementById('pkBox')) return;
-    if(!r.ok){ box.innerHTML = '<p class="adm-empty">Products load nahi ho sake. Dobara try karein.</p>'; return; }
-    if(!r.products.length){ box.innerHTML = '<div class="empty"><h3>Abhi koi product available nahi</h3><p>TCL jald products add karega. Tab tak WhatsApp par rabta karein.</p></div>'; return; }
+    if(!r.ok){ box.innerHTML = '<p class="adm-empty">Products could not be loaded. Please try again.</p>'; return; }
+    if(!r.products.length){ box.innerHTML = '<div class="empty"><h3>No products available</h3><p>TCL will add products soon. Meanwhile, contact us on WhatsApp.</p></div>'; return; }
     box.innerHTML = `
       <div class="pk-grid">${r.products.map(p => `
         <div class="pk-item" data-id="${esc(p.id)}" data-rate="${esc(p.rate)}">
@@ -1942,9 +1942,9 @@
           <p class="pk-line">—</p>
         </div>`).join('')}</div>
       <div class="pk-foot">
-        <div class="co-field" style="flex:1"><label>Note <small>(optional)</small></label><input class="input" id="pkNote" maxlength="300" placeholder="Misaal: Monday tak chahiye"></div>
+        <div class="co-field" style="flex:1"><label>Note <small>(optional)</small></label><input class="input" id="pkNote" maxlength="300" placeholder="e.g. Needed by Monday"></div>
         <div class="pk-total">Total: <b id="pkTotal">Rs 0</b></div>
-        <button class="btn btn-gold" id="pkSend">Request Bhejein</button>
+        <button class="btn btn-gold" id="pkSend">Send Request</button>
       </div>
       <div class="login-msg hidden" id="pkMsg"></div>`;
     const calc = () => {
@@ -1965,8 +1965,8 @@
       btn.disabled = true;
       const res = await authApi('client_packaging_request', {items, notes: document.getElementById('pkNote').value.trim()});
       btn.disabled = false;
-      if(!res.ok){ msg.textContent = PACK_ERRORS[res.error] || res.message || 'Request nahi ja saki, dobara try karein.'; msg.classList.remove('hidden', 'ok'); return; }
-      toast(`Request bhej di gayi — Total ${rs(res.total)}. TCL jald rabta karega.`);
+      if(!res.ok){ msg.textContent = PACK_ERRORS[res.error] || res.message || 'Request could not be sent. Please try again.'; msg.classList.remove('hidden', 'ok'); return; }
+      toast(`Request sent — Total ${rs(res.total)}. TCL will contact you shortly.`);
       go('Packaging Logs');
     };
   }
@@ -1974,16 +1974,16 @@
     const box = document.getElementById('pgList');
     const r = await authApi('client_packaging');
     if(!document.getElementById('pgList')) return;
-    if(!r.ok){ box.innerHTML = '<p class="adm-empty">Load nahi ho saka. Dobara try karein.</p>'; return; }
+    if(!r.ok){ box.innerHTML = '<p class="adm-empty">Could not load. Please try again.</p>'; return; }
     box.innerHTML = table(['Date', 'Request', 'Items', {t:'Total', num:1}, 'Note', 'Status'],
       r.requests.map(q => `<tr><td>${esc(q.date)}</td><td><small>${esc(q.id)}</small></td>
         <td>${q.items.map(i => `${esc(i.name)} × <b>${esc(i.qty)}</b> ${esc(i.unit)} <small>(${rs(i.amount)})</small>`).join('<br>')}</td>
         <td class="num"><b>${rs(q.total)}</b></td><td>${esc(q.notes)}</td><td>${statusPill(q.status === 'Seen' ? 'Received' : q.status)}</td></tr>`),
-      'Abhi koi packaging request nahi. "New Request" se products mangwayein.');
+      'No packaging requests yet. Use "New Request" to order products.');
   }
 
   function genericPage(page){
-    return SOON(esc(page) + ' jald aa raha hai.');
+    return SOON(esc(page) + ' coming soon.');
   }
 
 </script>
@@ -1993,16 +1993,16 @@
   const rs = v => v == null || v === '' ? '—' : (Number(v) < 0 ? '-' : '') + 'Rs ' + Math.abs(Number(v)).toLocaleString('en-PK', {maximumFractionDigits:2});
   const today = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   const ADMIN_ERRORS = {
-    bad_amount: 'Amount sahi likhein (0 se zyada).', missing: 'Zaroori field khali hai.', no_client: 'Client nahi mila.',
-    bad_courier: 'Courier chunein.', no_file: 'File chunein.', file_too_big: 'File 10 MB se choti honi chahiye.',
-    bad_file_type: 'Sirf PDF, Excel ya CSV file upload karein.', bad_setting: 'Charges 0 ya zyada, GST/Tax 0 se 100 % ke beech likhein.', no_courier: 'Kam az kam ek courier company tick karein.',
-    courier_not_allowed: 'Yeh courier company is client ke liye allowed nahi.',
-    format_pending: 'Courier invoice ka format abhi set nahi hua — sample invoice milte hi Generate chalu ho jayega.',
-    nothing_to_generate: 'Pehle courier ki invoice upload karein.',
-    postex_token: 'PostEx token ghalat hai ya laga nahi.', postex_error: 'PostEx se jawab nahi aaya, thori der baad try karein.',
-    bad_status: 'Status sahi nahi.', not_found: 'Record nahi mila.',
-    bad_tracking: 'Tracking number sahi nahi ya CityLine par nahi mila.', dup_tracking: 'Yeh tracking number pehle kisi order par lag chuka hai.',
-    not_bookable: 'Yeh order ab Unbooked nahi.', cityline_token: 'CityLine API key ghalat hai ya Courier API me nahi lagi.', already_recorded: 'Yeh payment pehle hi jud chuki hai.'
+    bad_amount: 'Enter a valid amount (more than 0).', missing: 'A required field is empty.', no_client: 'Client not found.',
+    bad_courier: 'Select a courier.', no_file: 'Select a file.', file_too_big: 'File must be under 10 MB.',
+    bad_file_type: 'Only PDF, Excel or CSV files.', bad_setting: 'Charges must be 0 or more; GST/Tax between 0 and 100 %.', no_courier: 'Tick at least one courier company.',
+    courier_not_allowed: 'This courier company is not allowed for this client.',
+    format_pending: 'This courier invoice format is not set up yet — Generate will work once a sample invoice is received.',
+    nothing_to_generate: 'Upload the courier invoice first.',
+    postex_token: 'PostEx token is invalid or missing.', postex_error: 'No response from PostEx. Please try again later.',
+    bad_status: 'Invalid status.', not_found: 'Record not found.',
+    bad_tracking: 'Invalid tracking number or not found on CityLine.', dup_tracking: 'This tracking number is already on another order.',
+    not_bookable: 'This order is no longer Unbooked.', cityline_token: 'CityLine API key is invalid or not set in Courier API.', already_recorded: 'This payment has already been added.'
   };
   // same rule as the server: RTS / Returned to shipper are returns
   const isRet = s => /^(returned\b|rts\b|return$)|\breturn(ed)?\s+to\s+(shipper|client|merchant)\b/i.test(String(s || '').trim());
@@ -2121,11 +2121,11 @@
     const main = document.getElementById('admMain');
     main.innerHTML = '<p class="adm-empty">Loading…</p>';
     try{ await ADMIN_VIEWS[tabName](main); }
-    catch(err){ main.innerHTML = '<p class="adm-empty">Data load nahi ho saka. Internet check kar ke dobara try karein.</p>'; }
+    catch(err){ main.innerHTML = '<p class="adm-empty">Data could not be loaded. Internet check kar ke dobara try karein.</p>'; }
   }
   async function admCall(action, data, okMsg){
     const r = await authApi(action, data);
-    if(!r.ok){ if(r.error !== 'expired' && r.error !== 'inactive' && r.error !== 'forbidden') toast(ADMIN_ERRORS[r.error] || r.message || 'Kaam nahi ho saka, dobara try karein.'); return null; }
+    if(!r.ok){ if(r.error !== 'expired' && r.error !== 'inactive' && r.error !== 'forbidden') toast(ADMIN_ERRORS[r.error] || r.message || 'Something went wrong. Please try again.'); return null; }
     if(okMsg) toast(okMsg);
     return r;
   }
@@ -2145,22 +2145,22 @@
       const stat = (label, value, cls, note) => `<div class="adm-stat ${cls||''}"><small>${esc(label)}</small><b>${value}</b>${note ? `<em>${esc(note)}</em>` : ''}</div>`;
       const signed = v => v == null ? '—' : `<span class="${v < 0 ? 'neg' : 'pos'}">${rs(v)}</span>`;
       main.innerHTML = `
-        <div class="cd-top"><div><h2>Dashboard</h2><p class="adm-sub">Poore business ka khulasa — TCL System sheet se live.</p></div>
+        <div class="cd-top"><div><h2>Dashboard</h2><p class="adm-sub">Business overview — live from the TCL System sheet.</p></div>
           <button class="btn btn-light" id="admRefresh">⟳ Refresh</button></div>
         ${(d.newPackaging || []).length ? `<div class="adm-card pk-alert">
-          <div class="pk-alert-head"><h3>🔔 ${d.newPackaging.length} nayi Packaging Request</h3><button class="btn btn-gold" id="pkOpen">Dekhein</button></div>
+          <div class="pk-alert-head"><h3>🔔 ${d.newPackaging.length} new Packaging Request(s)</h3><button class="btn btn-gold" id="pkOpen">View</button></div>
           ${d.newPackaging.slice(0, 5).map(r => `<div class="pk-alert-row"><b>${esc(r.client)}</b><span>${r.items.map(i => esc(i.name) + ' × ' + esc(i.qty)).join(', ')}</span><b>${rs(r.total)}</b><small>${esc(r.date)}</small></div>`).join('')}
         </div>` : ''}
         <div class="adm-card adm-gen">
-          <div><h3>Generate Invoice</h3><p class="adm-sub" style="margin:0">Courier ki invoice Invoice Distribute me upload karein, phir us ke saamne Generate Invoice dabayein — har client ki invoice (CPR) alag ban kar us ke portal me chali jayegi.</p></div>
+          <div><h3>Generate Invoice</h3><p class="adm-sub" style="margin:0">Upload the courier invoice in Invoice Distribute, then click Generate Invoice — each client gets their own invoice (CPR) in their portal.</p></div>
           <button class="btn btn-gold" id="genInv">⚡ Invoice Distribute</button>
         </div>
         <div class="adm-stats">
           ${stat('Total Clients', s.totalClients, '', s.pendingClients ? s.pendingClients + ' approval ke intezar me' : 'Active clients')}
           ${stat('Expense', rs(s.expense), 'red')}
-          ${stat('Courier Payment Received', rs(s.courierReceived), 'green', 'Upload ki gayi courier invoices')}
-          ${stat('Payment Settled', rs(s.settled), 'gold', 'Ab tak clients ko diya gaya')}
-          ${stat('Unsettled Payment', rs(s.unsettled), 'red', 'Sab clients ka baqi paisa')}
+          ${stat('Courier Payment Received', rs(s.courierReceived), 'green', 'Uploaded courier invoices')}
+          ${stat('Payment Settled', rs(s.settled), 'gold', 'Paid to clients so far')}
+          ${stat('Unsettled Payment', rs(s.unsettled), 'red', 'Balance due to all clients')}
           ${stat('Remaining Amount', signed(s.remaining), 'gold', 'Received − Expense − Settled')}
           ${stat('Profit / Loss', signed(s.profitLoss), 'green', 'Formula aap batayenge')}
         </div>
@@ -2168,14 +2168,14 @@
         <div class="adm-card"><h3>Recent Invoices</h3><div class="adm-table-wrap">
           ${table(['Invoice', 'Client', 'Courier', 'Date', {t:'Amount', num:1}, 'Status'],
             d.recentInvoices.map(i => `<tr><td>${esc(i['Invoice No'] || i.ID)}</td><td>${esc(i.Client)}</td><td>${esc(i.Courier)}</td><td>${esc(i['Invoice Date'])}</td><td class="num">${rs(i.Amount)}</td><td>${statusPill(i.Status)}</td></tr>`),
-            'Abhi koi client invoice nahi bani.')}
+            'No client invoices yet.')}
         </div></div>`;
       dayBox(document.getElementById('admDay'), async date => { const x = await authApi('admin_day_orders', {date}); return x.ok ? x.orders : null; });
       // Refresh also pulls the latest PostEx statuses/weights into every client's orders
       document.getElementById('admRefresh').onclick = async e => {
         busy(e.currentTarget, true, 'Refreshing…');
-        try{ await ADMIN_VIEWS.dashboard(main, true); toast('Dashboard update ho gaya.'); }
-        catch(err){ toast('Refresh nahi ho saka.'); busy(document.getElementById('admRefresh'), false, '⟳ Refresh'); }
+        try{ await ADMIN_VIEWS.dashboard(main, true); toast('Dashboard updated.'); }
+        catch(err){ toast('Refresh failed.'); busy(document.getElementById('admRefresh'), false, '⟳ Refresh'); }
       };
       document.getElementById('genInv').onclick = () => admGo('invoices');
       setPackBadge((d.newPackaging || []).length);
@@ -2186,35 +2186,35 @@
     async payments(main){
       const d = await admLoad('admin_payments');
       main.innerHTML = `
-        <h2>Payment Settled</h2><p class="adm-sub">Har client ki generated invoices aur us ka baqi paisa.</p>
+        <h2>Payment Settled</h2><p class="adm-sub">Generated invoices and balance due for each client.</p>
         ${(() => {
           const inv = d.clients.flatMap(p => p.invoices.map(i => Object.assign({client:p.client, clientId:p.id}, i)));
           const tot = inv.reduce((t, i) => t + (Number(i.amount) || 0), 0);
-          return `<div class="adm-card"><h3>Client Invoices — Payment baqi (${inv.length})</h3>
-            <p class="adm-sub">Invoice Distribute se generate hui invoices. Total: <b>${rs(Math.round(tot * 100) / 100)}</b></p>
+          return `<div class="adm-card"><h3>Client Invoices — Payment Due (${inv.length})</h3>
+            <p class="adm-sub">Invoices generated from Invoice Distribute. Total: <b>${rs(Math.round(tot * 100) / 100)}</b></p>
             <div class="adm-table-wrap">
             ${table(['Invoice No', 'Client', 'Courier', 'Date', {t:'Amount', num:1}, 'Status', ''],
               inv.map(i => `<tr><td><b>${esc(i.invoiceNo || i.id)}</b></td><td>${esc(i.client)}<br><small>${esc(i.clientId)}</small></td><td>${esc(i.courier)}</td><td>${esc(i.date)}</td>
                 <td class="num"><b>${rs(i.amount)}</b></td><td><span class="pill-s warn">Unsettled</span></td>
                 <td style="white-space:nowrap"><button class="btn btn-light adm-mini" data-cpr="${esc(i.id)}">PDF</button> <button class="btn btn-gold adm-mini" data-settle="${esc(i.clientId)}" data-inv="${esc(i.id)}">Settle</button></td></tr>`),
-              'Koi unsettled invoice nahi.')}
+              'No unsettled invoices.')}
             </div></div>`;
         })()}
-        <div class="adm-card"><h3>Client-wise baqi</h3><div class="adm-table-wrap">
-          ${table(['Client', 'Bank Account', {t:'Invoices (baqi / total)', num:1}, {t:'Invoice Amount', num:1}, {t:'Orders (invoice nahi bani)', num:1}, {t:'Total Pending', num:1}, ''],
-            d.clients.map(p => `<tr><td><b>${esc(p.client)}</b><br><small>${esc(p.id)}</small></td><td>${esc(p.bank) || '<span class="pill-s bad">Bank detail nahi</span>'}</td>
+        <div class="adm-card"><h3>Balance by Client</h3><div class="adm-table-wrap">
+          ${table(['Client', 'Bank Account', {t:'Invoices (due / total)', num:1}, {t:'Invoice Amount', num:1}, {t:'Orders (not invoiced)', num:1}, {t:'Total Pending', num:1}, ''],
+            d.clients.map(p => `<tr><td><b>${esc(p.client)}</b><br><small>${esc(p.id)}</small></td><td>${esc(p.bank) || '<span class="pill-s bad">No bank details</span>'}</td>
               <td class="num">${p.unsettledInvoices ? `<span class="pill-s warn">${p.unsettledInvoices}</span>` : '0'} / ${p.totalInvoices}</td>
               <td class="num"><b>${rs(p.invoiceAmount ?? p.amount)}</b></td>
               <td class="num">${p.pendingOrders ? `${rs(p.ordersAmount ?? 0)}<br><small>${p.pendingOrders} orders</small>` : '—'}</td>
               <td class="num"><b>${rs(p.amount)}</b></td>
               <td>${p.amount > 0 ? `<button class="btn btn-gold adm-mini" data-settle="${esc(p.id)}">Settle</button>` : ''}</td></tr>`),
-            'Abhi koi active client nahi.')}
+            'No active clients.')}
         </div></div>
         <div class="adm-card" id="settleBox" style="display:none"></div>
         <div class="adm-card"><h3>Settlement History</h3><div class="adm-table-wrap">
           ${table(['Date', 'Client', 'Method', 'Reference', 'Invoices', {t:'Amount', num:1}],
             d.settlements.map(s => `<tr><td>${esc(s.Date)}</td><td>${esc(s.Client)}</td><td>${esc(s.Method)}</td><td>${esc(s.Reference)}</td><td>${esc(s.Invoices)}</td><td class="num">${rs(s.Amount)}</td></tr>`),
-            'Abhi koi settlement nahi.')}
+            'No settlements yet.')}
         </div></div>`;
       main.querySelectorAll('[data-settle]').forEach(b => b.onclick = () => showSettle(d.clients.find(p => p.id === b.dataset.settle), b.dataset.inv));
       main.querySelectorAll('[data-cpr]').forEach(b => b.onclick = async () => {
@@ -2231,7 +2231,7 @@
       main.innerHTML = `
         <h2>Clients</h2><p class="adm-sub">${list.filter(c => c.status === 'Active').length} active · ${list.filter(c => c.status === 'Pending').length} pending approval</p>
         <div class="adm-tabs">
-          <button class="btn btn-navy adm-mini" data-filter="all">Sab</button>
+          <button class="btn btn-navy adm-mini" data-filter="all">All</button>
           <button class="btn btn-light adm-mini" data-filter="Active">Active</button>
           <button class="btn btn-light adm-mini" data-filter="Pending">Pending</button>
           <button class="btn btn-light adm-mini" data-filter="Inactive">Inactive</button>
@@ -2242,14 +2242,14 @@
               <td><b>${esc(c.brand || '—')}</b><br>${esc(c.name)}<br><small>${esc(c.id)} · ${esc(c.created)}</small></td>
               <td>${esc(c.email)}<br>${esc(c.phone)}<br>${esc(c.city)}</td>
               <td>${esc(c.ordersPerDay) || '—'}</td>
-              <td>${c.accountNumber ? `${esc(c.bankName)}<br>${esc(c.accountTitle)}<br><small>${esc(c.accountNumber)}</small>` : '<span class="pill-s bad">Nahi</span>'}</td>
+              <td>${c.accountNumber ? `${esc(c.bankName)}<br>${esc(c.accountTitle)}<br><small>${esc(c.accountNumber)}</small>` : '<span class="pill-s bad">None</span>'}</td>
               <td class="num">${rs(c.pending)}</td>
               <td>${statusPill(c.status)}</td>
               <td style="white-space:nowrap">
-                ${c.status !== 'Active' ? `<button class="btn btn-gold adm-mini" data-act="${esc(c.id)}" data-to="Active">Approve</button>` : `<button class="btn btn-light adm-mini" data-act="${esc(c.id)}" data-to="Inactive">Band karein</button>`}
+                ${c.status !== 'Active' ? `<button class="btn btn-gold adm-mini" data-act="${esc(c.id)}" data-to="Active">Approve</button>` : `<button class="btn btn-light adm-mini" data-act="${esc(c.id)}" data-to="Inactive">Close</button>`}
                 <button class="btn btn-light adm-mini" data-edit="${esc(c.id)}">Bank</button>
               </td></tr>`),
-            'Abhi koi client nahi. "Become a Merchant" form se clients yahan aayenge.')}
+            'No clients yet. Clients from the "Become a Merchant" form appear here.')}
         </div></div>
         <div class="adm-card" id="bankBox" style="display:none"></div>`;
       main.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
@@ -2258,7 +2258,7 @@
       });
       main.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
         busy(b, true);
-        const r = await admCall('admin_client_update', {id:b.dataset.act, status:b.dataset.to}, b.dataset.to === 'Active' ? 'Client approve ho gaya.' : 'Client band kar diya gaya.');
+        const r = await admCall('admin_client_update', {id:b.dataset.act, status:b.dataset.to}, b.dataset.to === 'Active' ? 'Client approved.' : 'Client disabled.');
         busy(b, false); if(r) admGo('clients');
       });
       main.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
@@ -2272,7 +2272,7 @@
         box.scrollIntoView({behavior:'smooth'});
         document.getElementById('bkSave').onclick = async e => {
           busy(e.target, true);
-          const r = await admCall('admin_client_update', {id:c.id, bankName:val('bkName'), accountTitle:val('bkTitle'), accountNumber:val('bkNum')}, 'Bank details save ho gayi.');
+          const r = await admCall('admin_client_update', {id:c.id, bankName:val('bkName'), accountTitle:val('bkTitle'), accountNumber:val('bkNum')}, 'Bank details saved.');
           busy(e.target, false); if(r) admGo('clients');
         };
       });
@@ -2286,14 +2286,14 @@
       const tracks = s => String(s || '').split(/[\s,;]+/).map(x => x.replace(/^'/, '').trim()).filter(Boolean);
       const pdfLink = f => /^https:\/\/(drive|docs)\.google\.com\//.test(f) ? `<a class="adm-link" href="${esc(f)}" target="_blank" rel="noopener">Open</a>` : '';
       main.innerHTML = `
-        <h2>Invoice Distribute</h2><p class="adm-sub">Courier ki invoice (CPR PDF) upload karein — delivered aur return tracking numbers khud alag ho jayenge. Phir us invoice ke saamne <b>⚡ Generate Invoice</b> dabayein: har client ki invoice (CPR) ban kar us ke portal me chali jayegi.</p>
+        <h2>Invoice Distribute</h2><p class="adm-sub">Upload the courier invoice (CPR PDF) — delivered and returned tracking numbers are split automatically. Then click <b>⚡ Generate Invoice</b> on that invoice: each client gets their invoice (CPR) in their portal.</p>
         <div class="adm-card"><h3>Courier Invoice Upload</h3>
           <div class="adm-form">
             <div><label>Courier</label>${courierSelect('invCourier')}</div>
             <div style="grid-column:span 2"><label>Invoice File (PDF / Excel / CSV)</label><div class="inv-file"><input class="input" type="file" accept=".pdf,.xlsx,.xls,.csv" id="invFile"><button class="btn btn-navy" type="button" id="invAutoBtn">⚡ Auto Fill</button></div></div>
             ${figFields('inv_')}
           </div>
-          <p class="adm-sub" id="invAuto" style="margin:10px 0 0">File chunein — PostEx ki CPR PDF se rakam aur tracking numbers khud bhar jayenge. Phir check kar ke Upload karein.</p>
+          <p class="adm-sub" id="invAuto" style="margin:10px 0 0">Select a file — amounts and tracking numbers are read from the PostEx CPR PDF. Check them, then click Upload.</p>
           <div class="adm-form dist-form" style="margin-top:12px">
             <div><label>Delivered Tracking Numbers <b id="invDelN"></b></label><textarea class="input" id="invDel" rows="6" placeholder="PDF se khud bharenge — ya har line me ek number"></textarea></div>
             <div><label>Return Tracking Numbers <b id="invRetN"></b></label><textarea class="input" id="invRet" rows="6" placeholder="PDF se khud bharenge — ya har line me ek number"></textarea></div>
@@ -2305,18 +2305,18 @@
           ${table(['File', 'Courier', 'Date', {t:'Received', num:1}, {t:'Delivered', num:1}, {t:'Return', num:1}, 'Status', ''],
             d.uploads.map(u => { const del = tracks(u['Delivered Tracking']), ret = tracks(u['Return Tracking']), open = u.Status === 'Uploaded';
               return `<tr data-up="${esc(u.ID)}"><td>${esc(u['File Name'])}<br><small>${esc(u.ID)}</small> ${pdfLink(u.File)}</td><td>${esc(u.Courier)}</td><td>${esc(u['Payment Date'] || u['Uploaded At'])}</td><td class="num">${rs(u.Amount)}</td>
-              <td class="num">${del.length || '—'}</td><td class="num">${ret.length || '—'}</td><td>${statusPill(open ? 'Generate baqi' : u.Status)}</td>
+              <td class="num">${del.length || '—'}</td><td class="num">${ret.length || '—'}</td><td>${statusPill(open ? 'Generate pending' : u.Status)}</td>
               <td style="white-space:nowrap">${!open ? '' : del.length + ret.length ? '<button class="btn btn-gold adm-mini" data-gen>⚡ Generate Invoice</button>'
                 : '<label class="btn btn-navy adm-mini" style="cursor:pointer">PDF se numbers<input type="file" accept=".pdf" data-pdf hidden></label>'}</td></tr>`; }),
-            'Abhi koi courier invoice upload nahi hui.')}
+            'No courier invoices uploaded yet.')}
         </div></div>
-        <div class="adm-card"><h3>CityLine payment invoices</h3><p class="adm-sub">CityLine ki aakhri 5 payments (CityLine API se). <b>⚡ Generate Invoice</b> us payment ke parcels se har client ki invoice bana deta hai (COD wale Delivered, baqi Return).</p>
+        <div class="adm-card"><h3>CityLine payment invoices</h3><p class="adm-sub">Last 5 CityLine payments (from the CityLine API). <b>⚡ Generate Invoice</b> creates each client's invoice from that payment's parcels (COD parcels as Delivered, the rest as Returned).</p>
           <button class="btn btn-light" id="clInvLoad">CityLine invoices laayen</button><div id="clInv" class="adm-table-wrap" style="margin-top:12px"></div></div>
         <div class="adm-card"><h3>Client Invoices (generated)</h3><div class="adm-table-wrap">
           ${table(['Invoice', 'Client', 'Courier', 'Date', {t:'Amount', num:1}, 'Status', 'PDF'],
             d.invoices.map(i => `<tr><td>${esc(i['Invoice No'] || '—')}<br><small>${esc(i.ID)}</small></td><td>${esc(i.Client)}</td><td>${esc(i.Courier)}</td><td>${esc(i['Invoice Date'])}</td><td class="num">${rs(i.Amount)}</td><td>${statusPill(i.Status)}</td>
               <td>${pdfLink(i.File) || `<button class="btn btn-light adm-mini" data-cpr="${esc(i.ID)}">PDF</button>`}</td></tr>`),
-            'Abhi koi client invoice nahi bani.')}
+            'No client invoices yet.')}
         </div></div>`;
       main.querySelectorAll('[data-cpr]').forEach(b => b.onclick = async () => {
         const r = await admCall('admin_invoice_detail', {id: b.dataset.cpr});
@@ -2329,30 +2329,30 @@
 
       /* preview → confirm → generate; uploadId (if any) is marked Processed */
       const out = document.getElementById('invGenOut');
-      const errs = {missing: 'Is invoice me koi tracking number nahi.', tracking_both: 'Yeh number delivered aur return dono me hai: ', too_many: 'Ek dafa me 2000 numbers tak.', nothing_to_generate: 'Koi naya parcel nahi — sab pehle invoice ho chuke ya kisi client ke nahi mile.'};
+      const errs = {missing: 'This invoice has no tracking numbers.', tracking_both: 'This number is in both delivered and returned: ', too_many: 'Up to 2000 numbers at a time.', nothing_to_generate: 'No new parcels — all are already invoiced or not matched to a client.'};
       const note = (list, text) => list.length ? `<div class="adm-note">${text} (${list.length}): <code>${esc(list.slice(0, 40).join(', '))}${list.length > 40 ? ' …' : ''}</code></div>` : '';
       const generate = async (title, delivered, returned, uploadId, btn) => {
         const label = btn ? btn.textContent : '';
-        busy(btn, true, 'Check ho raha hai…');
+        busy(btn, true, 'Checking…');
         const q = {delivered: delivered.join('\n'), returned: returned.join('\n')};
         const r = await authApi('admin_distribution_preview', q);
         busy(btn, false, label);
-        if(!r.ok){ toast((errs[r.error] || r.message || 'Check nahi ho saka.') + (r.error === 'tracking_both' ? r.message : '')); return; }
+        if(!r.ok){ toast((errs[r.error] || r.message || 'Check failed.') + (r.error === 'tracking_both' ? r.message : '')); return; }
         const sum = k => r.clients.reduce((t, c) => t + c[k], 0);
-        out.innerHTML = `<div class="adm-card"><h3>${esc(title)} — har client ka hisaab</h3>` + note(r.unknown, '⚠️ Yeh numbers kisi client ke nahi mile') + note(r.already, 'Pehle invoice/settle ho chuke, chhod diye')
-          + `<div class="adm-table-wrap">${table(['Client', {t:'Delivered', num:1}, {t:'Return', num:1}, {t:'COD', num:1}, {t:'Shipping', num:1}, {t:'GST', num:1}, {t:'Govt Tax', num:1}, {t:'Client ko dena', num:1}],
+        out.innerHTML = `<div class="adm-card"><h3>${esc(title)} — har client ka hisaab</h3>` + note(r.unknown, '⚠️ These numbers did not match any client') + note(r.already, 'Already invoiced/settled, skipped')
+          + `<div class="adm-table-wrap">${table(['Client', {t:'Delivered', num:1}, {t:'Return', num:1}, {t:'COD', num:1}, {t:'Shipping', num:1}, {t:'GST', num:1}, {t:'Govt Tax', num:1}, {t:'Payable to client', num:1}],
             r.clients.map(c => `<tr><td><b>${esc(c.client)}</b><br><small>${esc(c.id)}</small></td><td class="num">${c.delivered}</td><td class="num">${c.returned}</td><td class="num">${rs(c.cod)}</td><td class="num">${rs(c.charges)}</td><td class="num">${rs(c.gst)}</td><td class="num">${rs(c.tax)}</td><td class="num"><b>${rs(c.net)}</b></td></tr>`)
             .concat(r.clients.length > 1 ? [`<tr class="cpr-total"><td>Overall</td><td class="num">${sum('delivered')}</td><td class="num">${sum('returned')}</td><td class="num">${rs(sum('cod'))}</td><td class="num">${rs(sum('charges'))}</td><td class="num">${rs(sum('gst'))}</td><td class="num">${rs(sum('tax'))}</td><td class="num"><b>${rs(sum('net'))}</b></td></tr>`] : []),
-            'Koi naya parcel nahi mila — sab pehle invoice ho chuke ya kisi client ke nahi.')}</div>
-          ${r.clients.length ? `<div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-gold" id="genGo">✅ Pakka — ${r.clients.length} invoices banayein</button><button class="btn btn-light" id="genNo">Cancel</button></div>` : '<button class="btn btn-light" id="genNo" style="margin-top:12px">Band karein</button>'}</div>`;
+            'No new parcels found — all are already invoiced or not matched to a client.')}</div>
+          ${r.clients.length ? `<div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-gold" id="genGo">✅ Confirm — create ${r.clients.length} invoices</button><button class="btn btn-light" id="genNo">Cancel</button></div>` : '<button class="btn btn-light" id="genNo" style="margin-top:12px">Close</button>'}</div>`;
         out.scrollIntoView({behavior: 'smooth', block: 'start'});
         document.getElementById('genNo').onclick = () => { out.innerHTML = ''; };
         const go = document.getElementById('genGo');
         if(go) go.onclick = async () => {
-          busy(go, true, 'Invoices ban rahi hain…');
+          busy(go, true, 'Creating invoices…');
           const g = await authApi('admin_distribution_generate', Object.assign(q, {uploadId: uploadId || ''}));
-          if(!g.ok){ busy(go, false, '✅ Pakka — invoices banayein'); toast(errs[g.error] || g.message || 'Invoice nahi ban saki.'); return; }
-          toast(`${g.invoices.length} client invoices ban gayi — har client ke portal (CPR) me chali gayi.`);
+          if(!g.ok){ busy(go, false, '✅ Confirm — create invoices'); toast(errs[g.error] || g.message || 'Invoice could not be created.'); return; }
+          toast(`${g.invoices.length} client invoices created — sent to each client's portal (CPR).`);
           await admGo('invoices');
         };
       };
@@ -2366,9 +2366,9 @@
         if(pick) pick.onchange = async () => {
           const f = pick.files[0]; if(!f) return;
           try{ const p = await readCourierPdf(f, 'none_');
-            if(!p.delivered.length && !p.returned.length){ toast('Is PDF me tracking numbers nahi mile.'); return; }
+            if(!p.delivered.length && !p.returned.length){ toast('No tracking numbers found in this PDF.'); return; }
             generate(title, p.delivered, p.returned, u.ID, null); }
-          catch(err){ toast('PDF parh nahi saka.'); }
+          catch(err){ toast('Could not read the PDF.'); }
         };
       });
 
@@ -2381,7 +2381,7 @@
         const box = document.getElementById('clInv');
         box.innerHTML = table(['Ref No', 'Date', {t:'Amount', num:1}, ''], r.invoices.map(i => `<tr><td><b>${esc(i.ref)}</b></td><td>${esc(i.date)}</td><td class="num">${rs(i.amount)}</td>
           <td style="white-space:nowrap"><button class="btn btn-gold adm-mini" data-clgen="${esc(i.ref)}">⚡ Generate Invoice</button>
-          ${i.recorded ? '<span class="pill-s ok">Received me jud chuki</span>' : `<button class="btn btn-navy adm-mini" data-rec="${esc(i.ref)}">Payment Received me jodein</button>`}</td></tr>`), 'CityLine se koi invoice nahi aayi.');
+          ${i.recorded ? '<span class="pill-s ok">Added to Received</span>' : `<button class="btn btn-navy adm-mini" data-rec="${esc(i.ref)}">Add to Payment Received</button>`}</td></tr>`), 'No invoices from CityLine.');
         box.querySelectorAll('[data-clgen]').forEach(b => b.onclick = async () => {
           busy(b, true, '…');
           const x = await admCall('admin_cityline_invoice', {ref: b.dataset.clgen});
@@ -2390,41 +2390,41 @@
         });
         box.querySelectorAll('[data-rec]').forEach(b => b.onclick = async () => {
           busy(b, true, '…');
-          const x = await admCall('admin_cityline_record', {ref: b.dataset.rec}, 'Payment "Courier Payment Received" me jud gayi.');
-          if(x) b.outerHTML = '<span class="pill-s ok">Received me jud chuki</span>'; else busy(b, false, 'Payment Received me jodein');
+          const x = await admCall('admin_cityline_record', {ref: b.dataset.rec}, 'Payment added to "Courier Payment Received".');
+          if(x) b.outerHTML = '<span class="pill-s ok">Added to Received</span>'; else busy(b, false, 'Add to Payment Received');
         });
       };
 
       // ⚡ Auto Fill: reads the chosen file (PostEx CPR PDF, or Excel/CSV) into the fields; a PDF also splits its tracking numbers
       const autoFill = async () => {
         const file = document.getElementById('invFile').files[0], note = document.getElementById('invAuto'), btn = document.getElementById('invAutoBtn');
-        if(!file){ toast('Pehle invoice file chunein.'); return; }
-        busy(btn, true, 'Parh raha hai…');
+        if(!file){ toast('Select the invoice file first.'); return; }
+        busy(btn, true, 'Reading…');
         try{
           if(/\.pdf$/i.test(file.name)){
             const r = await readCourierPdf(file, 'inv_');
             del.value = r.delivered.join('\n'); ret.value = r.returned.join('\n'); counts();
-            note.innerHTML = (r.found.length ? `✅ PDF se bhare gaye: <b>${esc(r.found.join(', '))}</b>` : 'PDF me rakam ke figures nahi mile — khane khud bharein.')
-              + (r.delivered.length || r.returned.length ? ` · <b>${r.delivered.length}</b> delivered aur <b>${r.returned.length}</b> return tracking numbers alag ho gaye.` : ' · Tracking numbers nahi mile — neeche khud paste karein.')
-              + ' Check kar ke Upload dabayein.';
+            note.innerHTML = (r.found.length ? `✅ Filled from PDF: <b>${esc(r.found.join(', '))}</b>` : 'No amounts found in the PDF — please fill them in.')
+              + (r.delivered.length || r.returned.length ? ` · <b>${r.delivered.length}</b> delivered and <b>${r.returned.length}</b> returned tracking numbers found.` : ' · No tracking numbers found — paste them below.')
+              + ' Check, then click Upload.';
           } else {
             const found = await readCourierSheet(file, 'inv_');
-            note.textContent = (found.length ? `✅ File se bhare gaye (columns: ${found.join(', ')}).` : 'File me pehchane wale columns nahi mile — khane khud bharein.') + ' Tracking numbers neeche paste karein.';
+            note.textContent = (found.length ? `✅ Filled from file (columns: ${found.join(', ')}).` : 'No known columns found in the file — please fill them in.') + ' Paste the tracking numbers below.';
           }
-        }catch(err){ note.textContent = 'File parh nahi saka — khane khud bharein.'; }
+        }catch(err){ note.textContent = 'Could not read the file — please fill them in.'; }
         finally{ busy(btn, false, '⚡ Auto Fill'); }
       };
       document.getElementById('invAutoBtn').onclick = autoFill;
       document.getElementById('invFile').onchange = autoFill;
       document.getElementById('invUpload').onclick = async e => {
         const file = document.getElementById('invFile').files[0];
-        if(!file){ toast('Invoice file chunein.'); return; }
+        if(!file){ toast('Select the invoice file.'); return; }
         if(val('inv_amount') === '' || Number(val('inv_amount')) < 0){ toast('Courier se mila amount likhein.'); return; }
         if(file.size > 10*1024*1024){ toast(ADMIN_ERRORS.file_too_big); return; }
         busy(e.target, true, 'Uploading…');
         const fileBase64 = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = no; fr.readAsDataURL(file); });
         const r = await admCall('admin_invoice_upload', {courier:val('invCourier'), ...figValues('inv_'), fileName:file.name, fileBase64, delivered: tracks(del.value), returned: tracks(ret.value)},
-          'Invoice upload ho gayi — ab us ke saamne ⚡ Generate Invoice dabayein.');
+          'Invoice uploaded — now click ⚡ Generate Invoice next to it.');
         busy(e.target, false, 'Upload');
         if(!r) return;
         await admGo('invoices');
@@ -2439,12 +2439,12 @@
       const d = await admLoad('admin_expenses');
       const total = d.expenses.reduce((t, x) => t + Number(x.Amount || 0), 0);
       main.innerHTML = `
-        <h2>Expense</h2><p class="adm-sub">Kul kharcha: <b>${rs(total)}</b></p>
-        <div class="adm-card"><h3>Naya Expense</h3>
+        <h2>Expense</h2><p class="adm-sub">Total expenses: <b>${rs(total)}</b></p>
+        <div class="adm-card"><h3>New Expense</h3>
           <div class="adm-form">
             <div><label>Date</label><input class="input" type="date" id="exDate" value="${today()}"></div>
             <div><label>Category</label><select class="input" id="exCat">${['Rent','Salary','Fuel','Packing','Utility Bills','Marketing','Office','Other'].map(c => `<option>${c}</option>`).join('')}</select></div>
-            <div style="grid-column:span 2"><label>Description</label><input class="input" id="exDesc" placeholder="Kis cheez ka kharcha"></div>
+            <div style="grid-column:span 2"><label>Description</label><input class="input" id="exDesc" placeholder="What the expense was for"></div>
             <div><label>Amount (Rs)</label><input class="input" type="number" min="0" step="any" id="exAmount"></div>
             <div><button class="btn btn-navy" id="exAdd">Add Expense</button></div>
           </div>
@@ -2453,17 +2453,17 @@
           ${table(['Date', 'Category', 'Description', {t:'Amount', num:1}, ''],
             d.expenses.map(x => `<tr><td>${esc(x.Date)}</td><td>${esc(x.Category)}</td><td>${esc(x.Description)}</td><td class="num">${rs(x.Amount)}</td>
               <td><button class="btn btn-light adm-mini" data-del="${esc(x.ID)}">Delete</button></td></tr>`),
-            'Abhi koi expense nahi.')}
+            'No expenses yet.')}
         </div></div>`;
       document.getElementById('exAdd').onclick = async e => {
         busy(e.target, true);
-        const r = await admCall('admin_expense_add', {date:val('exDate'), category:val('exCat'), description:val('exDesc'), amount:val('exAmount')}, 'Expense add ho gaya.');
+        const r = await admCall('admin_expense_add', {date:val('exDate'), category:val('exCat'), description:val('exDesc'), amount:val('exAmount')}, 'Expense added.');
         busy(e.target, false); if(r) admGo('expenses');
       };
       main.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
         if(b.dataset.confirm !== '1'){ b.dataset.confirm = '1'; b.textContent = 'Pakka?'; b.className = 'btn btn-gold adm-mini'; return; }
         busy(b, true);
-        const r = await admCall('admin_expense_delete', {id:b.dataset.del}, 'Expense delete ho gaya.');
+        const r = await admCall('admin_expense_delete', {id:b.dataset.del}, 'Expense deleted.');
         if(r) admGo('expenses'); else busy(b, false);
       });
     },
@@ -2491,8 +2491,8 @@
           <div class="cs-eg"></div>
         </div>`; };
       main.innerHTML = `
-        <h2>Client Setting</h2><p class="adm-sub">Har client ko courier company assign karein aur har company ke rates alag set karein. Courier booking TCL ke apne account se hoti hai (Courier API).</p>
-        <div class="adm-note">Company par tick karein — neeche us company ke rates khul jayenge. Client ko sirf ticked companies milengi (Create Order / Shopify). Har parcel: <b>Charges</b> = 1st kg rate + (vazan − 1 kg) × rate × Extra KG % · <b>GST</b> = Charges × GST % · <b>Govt Tax</b> = (COD − Charges − GST) × Tax % · Client ko milega = COD − Charges − GST − Tax. Returned parcel par COD 0 gina jata hai.</div>
+        <h2>Client Setting</h2><p class="adm-sub">Assign courier companies to each client and set rates per company. Bookings use TCL's own courier accounts (Courier API).</p>
+        <div class="adm-note">Tick a company to set its rates below. Clients only see ticked companies (Create Order / Shopify). Per parcel: <b>Charges</b> = 1st kg rate + (vazan − 1 kg) × rate × Extra KG % · <b>GST</b> = Charges × GST % · <b>Govt Tax</b> = (COD − Charges − GST) × Tax % · Client receives = COD − Charges − GST − Tax. Returned parcels count COD as 0.</div>
         ${d.clients.length ? d.clients.map(c => `
           <div class="adm-card cs-client" data-id="${esc(c.id)}">
             <div class="cs-head">
@@ -2501,14 +2501,14 @@
               <button class="btn btn-navy adm-mini" data-save>Save</button>
             </div>
             ${COS.map(k => coBlock(c, k)).join('')}
-          </div>`).join('') : '<div class="adm-card"><p class="adm-empty">Abhi koi active client nahi. Clients me client Approve karein.</p></div>'}
-        <div class="adm-card adm-gen"><div><h3>Purane orders par naye rates</h3><p class="adm-sub" style="margin:0">Save karte hi us client ke purane orders apni company ke naye rates par aa jate hain. Sab clients ek saath karne ke liye yeh button. Jo orders <b>Invoiced</b> ya <b>Settled</b> ho chuke, un ka hisaab nahi badalta.</p></div>
-          <button class="btn btn-gold" id="recalcAll">⟳ Sab purane orders update karein</button></div>`;
+          </div>`).join('') : '<div class="adm-card"><p class="adm-empty">No active clients. Approve a client in Clients.</p></div>'}
+        <div class="adm-card adm-gen"><div><h3>Apply new rates to old orders</h3><p class="adm-sub" style="margin:0">Saving updates that client's old orders to the new rates. Use this button to update all clients at once. Orders already <b>Invoiced</b> ya <b>Settled</b> are not changed.</p></div>
+          <button class="btn btn-gold" id="recalcAll">⟳ Update all old orders</button></div>`;
       document.getElementById('recalcAll').onclick = async e => {
-        const btn = e.currentTarget; busy(btn, true, 'Update ho rahe hain…');
+        const btn = e.currentTarget; busy(btn, true, 'Updating…');
         const r = await admCall('admin_recalc_rates');
-        busy(btn, false, '⟳ Sab purane orders update karein');
-        if(r) toast(r.updated ? `${r.updated} purane orders naye rates par update ho gaye.` : 'Sab orders pehle se naye rates par hain.');
+        busy(btn, false, '⟳ Update all old orders');
+        if(r) toast(r.updated ? `${r.updated} old orders updated to new rates.` : 'All orders already use the new rates.');
       };
       // live preview of the same formula the backend uses (parcelAmounts in Code.gs)
       const preview = box => {
@@ -2525,14 +2525,14 @@
         card.querySelectorAll('[data-cour]').forEach(t => t.onchange = () => card.querySelector(`[data-co="${t.dataset.cour}"]`).classList.toggle('hidden', !t.checked));
         card.querySelector('[data-save]').onclick = async e => {
           const couriers = [...card.querySelectorAll('[data-cour]:checked')].map(x => x.dataset.cour);
-          if(!couriers.length) return toast('Kam az kam ek courier company tick karein.');
+          if(!couriers.length) return toast('Tick at least one courier company.');
           const rates = {};
           couriers.forEach(k => { const box = card.querySelector(`[data-co="${k}"]`), v = f => box.querySelector(`[data-r="${f}"]`).value;
             rates[k] = {charges: v('charges'), extraPct: v('extraPct'), gst: v('gst'), tax: v('tax')}; });
           const pick = card.querySelector('[data-k="pickupCode"]');
           busy(e.target, true);
           const r = await admCall('admin_client_settings_save', {clientId: card.dataset.id, couriers, rates, pickupCode: pick ? pick.value : undefined});
-          if(r) toast(r.updated ? `Setting save ho gayi — ${r.updated} purane orders naye rates par update ho gaye.` : 'Setting save ho gayi.');
+          if(r) toast(r.updated ? `Settings saved — ${r.updated} old orders updated to new rates.` : 'Settings saved.');
           busy(e.target, false);
         };
       });
@@ -2547,25 +2547,25 @@
       const items = r => r.items.map(i => `${esc(i.name)} × <b>${esc(i.qty)}</b> ${esc(i.unit)}`).join('<br>');
       const UNITS = ['piece', 'kg', 'roll', 'packet', 'dozen', 'bundle'];
       main.innerHTML = `
-        <h2>Packaging</h2><p class="adm-sub">Flyers, tape, rolls — jo cheezein TCL bechta hai. "Clients ko dikhayein" on ho to woh product har client ke portal me New Packaging Request me nazar aata hai.</p>
+        <h2>Packaging</h2><p class="adm-sub">Flyers, tape, rolls — products TCL sells. When "Show to clients" is on, the product appears in every client's New Packaging Request.</p>
         <datalist id="pkUnits">${UNITS.map(u => `<option value="${u}">`).join('')}</datalist>
-        <div class="adm-card"><h3>Naya product</h3>
+        <div class="adm-card"><h3>New Product</h3>
           <div class="adm-form">
             <div><label>Product Name</label><input class="input" id="pkName" maxlength="120" placeholder="Flyer 10x14"></div>
             <div><label>Rate (Rs)</label><input class="input" id="pkRate" type="number" min="0" step="any" placeholder="0"></div>
             <div><label>KG / Unit</label><input class="input" id="pkUnit" list="pkUnits" maxlength="40" placeholder="piece / kg / roll"></div>
-            <div><label class="pk-switch"><input type="checkbox" id="pkShow" checked> Clients ko dikhayein</label></div>
-            <div><button class="btn btn-gold" id="pkAdd">+ Product add karein</button></div>
+            <div><label class="pk-switch"><input type="checkbox" id="pkShow" checked> Show to clients</label></div>
+            <div><button class="btn btn-gold" id="pkAdd">+ Add Product</button></div>
           </div></div>
         <div class="adm-card"><h3>Products (${d.products.length})</h3><div class="adm-table-wrap">
-          ${table(['Product', {t:'Rate (Rs)', num:1}, 'KG / Unit', 'Clients ko dikhayein', ''],
+          ${table(['Product', {t:'Rate (Rs)', num:1}, 'KG / Unit', 'Show to clients', ''],
             d.products.map(p => `<tr data-pk="${esc(p.id)}">
               <td><input class="input" data-f="name" maxlength="120" value="${esc(p.name)}"></td>
               <td class="num"><input class="input adm-num" type="number" min="0" step="any" data-f="rate" value="${esc(p.rate)}"></td>
               <td><input class="input" data-f="unit" list="pkUnits" maxlength="40" value="${esc(p.unit)}" style="width:120px"></td>
-              <td><label class="pk-switch"><input type="checkbox" data-f="display" ${p.display ? 'checked' : ''}> <span>${p.display ? 'Display on' : 'Chhupa hua'}</span></label></td>
+              <td><label class="pk-switch"><input type="checkbox" data-f="display" ${p.display ? 'checked' : ''}> <span>${p.display ? 'Display on' : 'Hidden'}</span></label></td>
               <td><button class="btn btn-navy adm-mini" data-pksave>Save</button></td></tr>`),
-            'Abhi koi product nahi — upar se add karein.')}
+            'No products yet — add one above.')}
         </div></div>
         <div class="adm-card"><h3>Client Requests (${d.requests.length})</h3><div class="adm-table-wrap">
           ${table(['Date', 'Client', 'Items', {t:'Total', num:1}, 'Note', 'Status'],
@@ -2573,24 +2573,24 @@
               <td>${esc(String(r.date).slice(0, 16).replace('T', ' '))}${fresh.includes(r.id) ? ' <span class="pk-tag">NEW</span>' : ''}<br><small>${esc(r.id)}</small></td>
               <td><b>${esc(r.client)}</b></td><td>${items(r)}</td><td class="num"><b>${rs(r.total)}</b></td><td>${esc(r.notes)}</td>
               <td><select class="input adm-mini" data-st>${d.statuses.filter(s => s !== 'New').map(s => `<option ${s === (r.status === 'New' ? 'Seen' : r.status) ? 'selected' : ''}>${s}</option>`).join('')}</select></td></tr>`),
-            'Abhi koi packaging request nahi aayi.')}
+            'No packaging requests yet.')}
         </div></div>`;
       document.getElementById('pkAdd').onclick = async e => {
         busy(e.currentTarget, true);
-        const r = await admCall('admin_packaging_save', {name: val('pkName'), rate: val('pkRate'), unit: val('pkUnit'), display: document.getElementById('pkShow').checked}, 'Product add ho gaya.');
+        const r = await admCall('admin_packaging_save', {name: val('pkName'), rate: val('pkRate'), unit: val('pkUnit'), display: document.getElementById('pkShow').checked}, 'Product added.');
         if(r) admGo('packaging'); else busy(document.getElementById('pkAdd'), false);
       };
       main.querySelectorAll('tr[data-pk]').forEach(tr => {
         const f = k => tr.querySelector(`[data-f="${k}"]`);
-        f('display').onchange = () => { tr.querySelector('.pk-switch span').textContent = f('display').checked ? 'Display on' : 'Chhupa hua'; };
+        f('display').onchange = () => { tr.querySelector('.pk-switch span').textContent = f('display').checked ? 'Display on' : 'Hidden'; };
         tr.querySelector('[data-pksave]').onclick = async e => {
           busy(e.target, true);
-          await admCall('admin_packaging_save', {id: tr.dataset.pk, name: f('name').value.trim(), rate: f('rate').value, unit: f('unit').value.trim(), display: f('display').checked}, 'Product save ho gaya.');
+          await admCall('admin_packaging_save', {id: tr.dataset.pk, name: f('name').value.trim(), rate: f('rate').value, unit: f('unit').value.trim(), display: f('display').checked}, 'Product saved.');
           busy(e.target, false);
         };
       });
       main.querySelectorAll('tr[data-rq] [data-st]').forEach(sel => sel.onchange = () =>
-        admCall('admin_packaging_status', {id: sel.closest('tr').dataset.rq, status: sel.value}, 'Status update ho gaya.'));
+        admCall('admin_packaging_status', {id: sel.closest('tr').dataset.rq, status: sel.value}, 'Status updated.'));
     },
 
     /* ---------- CityLine Booking: CityLine has no booking API, so TCL books on its portal and types the tracking here ---------- */
@@ -2598,7 +2598,7 @@
       const d = await admLoad('admin_cityline_pending');
       main.innerHTML = `
         <h2>CityLine Booking</h2><p class="adm-sub">Ab CityLine orders Save par khud book ho jate hain. Yahan sirf purane "Unbooked" CityLine orders hain — CityLine portal par book kar ke tracking number daalein, ya client ke portal se dobara book karwa lein.</p>
-        <div class="adm-note">Tracking number CityLine API se check hota hai, aur CityLine wala weight lag jata hai. Us ke baad status khud update hota rahega.</div>
+        <div class="adm-note">The tracking number is checked with the CityLine API and CityLine's weight is applied. The status then updates automatically.</div>
         <div class="adm-card"><div class="adm-table-wrap">
           ${table(['Client', 'Order', 'Customer', 'Deliver to', 'Product', {t:'COD', num:1}, 'Pickup', 'Tracking Number'],
             d.orders.map(o => `<tr data-id="${esc(o.id)}"><td><b>${esc(o.client)}</b><br><small>${esc(o.clientId)} · ${esc(o.clientPhone)}</small></td>
@@ -2607,7 +2607,7 @@
               <td>${esc(o.detail) || '—'}${o.notes ? `<br><small>${esc(o.notes)}</small>` : ''}</td><td class="num"><b>${rs(o.amount)}</b></td>
               <td><small>${esc(o.pickupAddress)}, ${esc(o.pickupCity)}</small></td>
               <td style="white-space:nowrap"><input class="input cl-tn" placeholder="CityLine tracking" style="width:150px"> <button class="btn btn-gold adm-mini" data-assign>Save</button></td></tr>`),
-            'Koi CityLine order book hone ke liye baqi nahi.')}
+            'No CityLine orders waiting to be booked.')}
         </div></div>`;
       main.querySelectorAll('[data-assign]').forEach(b => b.onclick = async () => {
         const tr = b.closest('tr'), tracking = tr.querySelector('.cl-tn').value.trim();
@@ -2633,23 +2633,23 @@
           <div><label>Start Date</label><input class="input" type="date" id="fnFrom" value="${esc(q.from || '')}"></div>
           <div><label>End Date</label><input class="input" type="date" id="fnTo" value="${esc(q.to || '')}"></div>
           <div><button class="btn btn-navy" id="fnGo">Show</button></div></div></div>
-        <h3 class="fn-head">Company</h3><p class="adm-sub">Courier companies ne TCL ko kya diya aur kya kaata (Invoice Distribute se).</p>
+        <h3 class="fn-head">Company</h3><p class="adm-sub">What courier companies paid TCL and deducted (from Invoice Distribute).</p>
         <div class="adm-stats fn-4">
           ${stat('Payment Received (COD)', rs(c.received), 'green', c.payments + ' courier payments')}
           ${stat('Shipping Charges', rs(c.courierCharges + c.shippingCharges), 'gold', `Courier charges ${rs(c.courierCharges)} + shipping ${rs(c.shippingCharges)}`)}
           ${stat('GST Tax', rs(c.gst), 'gold')}
           ${stat('Govt Tax', rs(c.govtTax), 'gold')}
         </div>
-        <h3 class="fn-head">Client</h3><p class="adm-sub">Generate hui client invoices me TCL ne kya kaata (${k.invoices ?? 0} invoices · ${k.delivered} delivered, ${k.returned} return parcels) aur clients ko kitna bheja.</p>
+        <h3 class="fn-head">Client</h3><p class="adm-sub">Generated client invoices: TCL deductions (${k.invoices ?? 0} invoices · ${k.delivered} delivered, ${k.returned} returned parcels) and amount paid to clients.</p>
         <div class="adm-stats fn-4">
-          ${stat('Payment Send', rs(k.sent), 'green', `Clients ko settle ki gayi · Invoices ka total ${rs(k.invoiced ?? 0)}`)}
+          ${stat('Payment Send', rs(k.sent), 'green', `Settled to clients · Invoices total ${rs(k.invoiced ?? 0)}`)}
           ${stat('Shipping Charges', rs(k.charges), 'gold')}
           ${stat('GST Tax', rs(k.gst), 'gold')}
           ${stat('Govt Tax', rs(k.tax), 'gold')}
         </div>`;
       document.getElementById('fnGo').onclick = () => {
         const v = val('fnDays');
-        ADMIN_VIEWS.finance(main, v === 'c' ? {from: val('fnFrom'), to: val('fnTo')} : {days: Number(v)}).catch(() => toast('Report load nahi ho saki.'));
+        ADMIN_VIEWS.finance(main, v === 'c' ? {from: val('fnFrom'), to: val('fnTo')} : {days: Number(v)}).catch(() => toast('Report could not be loaded.'));
       };
     },
 
@@ -2657,13 +2657,13 @@
     async api(main){
       const d = await admLoad('admin_api');
       main.innerHTML = `
-        <h2>Courier API</h2><p class="adm-sub">TCL ke PostEx aur CityLine account ki API token yahan lagayen — TCL System courier account se jud jayega.</p>
+        <h2>Courier API</h2><p class="adm-sub">Enter the API tokens of TCL's PostEx and CityLine accounts to connect them to the TCL System.</p>
         <div class="adm-note">PostEx: merchant portal se API token len (ya PostEx representative se). CityLine: API key CityLine se milti hai. Save dabate hi order CityLine par khud book hota hai (packet API); status, cancel aur payment invoice bhi API se aate hain.</div>
         ${d.accounts.map(a => `<div class="adm-card" data-courier="${esc(a.courier)}">
           <h3>${esc(a.courier)} ${statusPill(a.status)}</h3>
-          <p class="adm-sub" style="margin-bottom:12px">${a.token ? 'Token: ' + esc(a.token) + ' · ' : ''}${a.lastChecked ? 'Last checked: ' + esc(a.lastChecked) : 'Abhi token nahi laga'}</p>
+          <p class="adm-sub" style="margin-bottom:12px">${a.token ? 'Token: ' + esc(a.token) + ' · ' : ''}${a.lastChecked ? 'Last checked: ' + esc(a.lastChecked) : 'No token set'}</p>
           <div class="adm-form">
-            <div style="grid-column:span 2"><label>${a.token ? 'Naya API Token (badalna ho to)' : 'API Token'}</label><input class="input" data-token autocomplete="off" placeholder="Token paste karein"></div>
+            <div style="grid-column:span 2"><label>${a.token ? 'New API Token (to replace)' : 'API Token'}</label><input class="input" data-token autocomplete="off" placeholder="Paste token"></div>
             <div><button class="btn btn-gold" data-save>Save & Test</button></div>
             ${a.token ? '<div><button class="btn btn-light" data-test>Test</button></div>' : ''}
             ${a.token && a.courier === 'PostEx' ? '<div><button class="btn btn-light" data-probe>Orders Format Check</button></div>' : ''}
@@ -2672,7 +2672,7 @@
         const courier = card.dataset.courier;
         card.querySelector('[data-save]').onclick = async e => {
           const apiToken = card.querySelector('[data-token]').value.trim();
-          if(!apiToken){ toast('Token paste karein.'); return; }
+          if(!apiToken){ toast('Paste the token.'); return; }
           busy(e.target, true, 'Testing…');
           const r = await admCall('admin_api_save', {courier, apiToken});
           busy(e.target, false, 'Save & Test');
@@ -2685,7 +2685,7 @@
           const r = await admCall('admin_postex_probe');
           busy(pr, false, 'Orders Format Check');
           if(!r) return;
-          card.querySelector('.adm-probe').innerHTML = `<div class="adm-note" style="margin:14px 0 0">Pichle 30 din ke orders: <b>${r.count}</b><br>
+          card.querySelector('.adm-probe').innerHTML = `<div class="adm-note" style="margin:14px 0 0">Orders in last 30 days: <b>${r.count}</b><br>
             PostEx fields: <code>${esc(r.fields.join(', ') || '—')}</code><br>System ne pehchane: <code>${esc(r.mapped.join(', ') || '—')}</code></div>`;
         };
         const t = card.querySelector('[data-test]');
@@ -2704,7 +2704,7 @@
     const box = document.getElementById('settleBox');
     box.style.display = '';
     box.innerHTML = `<h3>Settle — ${esc(p.client)}</h3>
-      <p class="adm-sub">${p.bank ? 'Bank: ' + esc(p.bank) : 'Is client ki bank detail nahi — Clients me add karein.'}</p>
+      <p class="adm-sub">${p.bank ? 'Bank: ' + esc(p.bank) : 'No bank details for this client — add them in Clients.'}</p>
       ${p.pendingOrders && !one ? `<div class="adm-note">${p.pendingOrders} delivered/returned orders bhi client ki sheet me "Settled" ho jayenge.</div>` : ''}
       <div style="margin-bottom:12px">${p.invoices.map(i => `<label style="display:block;margin:4px 0"><input type="checkbox" class="stInv" value="${esc(i.id)}" data-amount="${Number(i.amount)||0}" ${!one || i.id === onlyInv ? 'checked' : ''}> ${esc(i.invoiceNo || i.id)} · ${esc(i.date)} · ${rs(i.amount)}</label>`).join('')}</div>
       <div class="adm-form">
@@ -2723,24 +2723,24 @@
     document.getElementById('stSave').onclick = async e => {
       busy(e.target, true);
       const invoiceIds = [...box.querySelectorAll('.stInv:checked')].map(x => x.value);
-      const r = await admCall('admin_settle', {clientId:p.id, date:val('stDate'), amount:val('stAmount'), method:val('stMethod'), reference:val('stRef'), invoiceIds, includeOrders: !one}, 'Payment settle ho gayi.');
+      const r = await admCall('admin_settle', {clientId:p.id, date:val('stDate'), amount:val('stAmount'), method:val('stMethod'), reference:val('stRef'), invoiceIds, includeOrders: !one}, 'Payment settled.');
       busy(e.target, false); if(r) admGo('payments');
     };
   }
 
   /* ---------- client portal: Create Order ---------- */
   const ORDER_ERRORS = {
-    missing: 'Star (*) wale saare khane bharein.', bad_phone: 'Customer Contact 03xxxxxxxxx (11 hindse) likhein.',
-    bad_city: 'Delivery City list me se chunein.', dup_ref: 'Yeh Order Reference Number pehle istemal ho chuka hai.',
-    bad_items: 'Items 1 ya zyada likhein.', bad_weight: 'Weight sahi likhein (kg).', bad_amount: 'Order Amount sahi likhein.',
-    bad_courier: 'Courier Company chunein.', no_client: 'Account nahi mila — dobara login karein.',
-    courier_not_allowed: 'Yeh courier company aap ke account par active nahi — TCL se rabta karein.'
+    missing: 'Please fill in all fields marked *.', bad_phone: 'Customer Contact 03xxxxxxxxx (11 hindse) likhein.',
+    bad_city: 'Select the delivery city from the list.', dup_ref: 'This order reference number is already used.',
+    bad_items: 'Items must be 1 or more.', bad_weight: 'Weight sahi likhein (kg).', bad_amount: 'Order Amount sahi likhein.',
+    bad_courier: 'Select a courier company.', no_client: 'Account not found — please log in again.',
+    courier_not_allowed: 'This courier company is not active on your account — please contact TCL.'
   };
   const fillList = (id, list) => { document.getElementById(id).innerHTML = list.map(v => `<option value="${esc(v)}">`).join(''); };
   let coCities = [], coPrev = {pickupCities:[], pickupAddresses:[], returnCities:[], returnAddresses:[]};
   async function loadCourierCities(){
     const courier = val('coCourier'), hint = document.getElementById('coCityHint');
-    hint.textContent = 'Cities load ho rahi hain…';
+    hint.textContent = 'Loading cities…';
     const r = await authApi('client_courier_cities', {courier});
     if(!document.getElementById('coForm') || val('coCourier') !== courier) return;    // user moved on
     coCities = r.ok ? r.cities : [];
@@ -2749,7 +2749,7 @@
     fillList('coPickCityList', Array.from(new Set(coPrev.pickupCities.concat(both))));
     fillList('coRetCityList', Array.from(new Set(coPrev.returnCities.concat(both))));
     if(coCities.length && val('coCity') && !coCities.includes(val('coCity'))) document.getElementById('coCity').value = '';
-    hint.textContent = coCities.length ? `${courier} ${coCities.length} cities me deliver karta hai` : `${courier} ki cities abhi set nahi — TCL se rabta karein`;
+    hint.textContent = coCities.length ? `${courier} delivers to ${coCities.length} cities` : `Cities for ${courier} are not set — please contact TCL`;
   }
   // keeps only the courier companies TCL allowed for this client (Admin → Client Setting); true when the choice changed
   function setCourierOptions(id, list){
@@ -2765,7 +2765,7 @@
     if(IS_STAFF){
       const chosen = STAFF_BRANDS.filter(b => staffSel.includes(b.id));
       if(!chosen.some(b => b.id === staffFormBrand)) staffFormBrand = chosen.length ? chosen[0].id : '';
-      form.querySelector('.co-grid').insertAdjacentHTML('afterbegin', `<div class="co-field co-wide"><label>Brand <span class="co-req">*</span></label><select class="input" id="coBrand">${chosen.map(b => `<option value="${esc(b.id)}" ${b.id === staffFormBrand ? 'selected' : ''}>${esc(b.brand)}</option>`).join('')}</select><small class="co-hint">Yeh order is brand ke account me jayega; pickup isi ki Business Profile se.</small></div>`);
+      form.querySelector('.co-grid').insertAdjacentHTML('afterbegin', `<div class="co-field co-wide"><label>Brand <span class="co-req">*</span></label><select class="input" id="coBrand">${chosen.map(b => `<option value="${esc(b.id)}" ${b.id === staffFormBrand ? 'selected' : ''}>${esc(b.brand)}</option>`).join('')}</select><small class="co-hint">This order goes to this brand's account; pickup from its Business Profile.</small></div>`);
       document.getElementById('coBrand').onchange = e => { staffFormBrand = e.target.value; go('Create Order'); };
     }
     const r = IS_STAFF ? await authApi('staff_order_form', {clientId: staffFormBrand}) : await authApi('client_order_form');
@@ -2787,7 +2787,7 @@
     $id('coPickAddr').addEventListener('input', () => { if(!returnEdited) $id('coRetAddr').value = $id('coPickAddr').value; });
     if(!r.profileCity || !r.profileAddress){
       const m = document.getElementById('coMsg');
-      m.textContent = 'Pickup ke liye Setting → Business Profile me City aur Business Address bhar dein.'; m.classList.remove('hidden', 'ok');
+      m.textContent = 'For pickup, fill in City and Business Address in Setting → Business Profile.'; m.classList.remove('hidden', 'ok');
     }
     document.getElementById('coCourier').onchange = loadCourierCities;
     loadCourierCities();
@@ -2812,13 +2812,13 @@
         if(res.ok) dropOrders();
         // a failed courier booking saves nothing, so the form keeps its values for a retry
         if(!res.ok) return show(['postex_book', 'postex_token', 'cityline_book', 'cityline_token'].includes(res.error)
-          ? `Order ${order.courier} par book nahi hua (save bhi nahi hua): ${res.message || 'courier ne jawab nahi diya'}`
-          : ORDER_ERRORS[res.error] || res.message || 'Order save nahi ho saka, dobara try karein.');
+          ? `Order ${order.courier} booking failed (order not saved): ${res.message || 'no response from courier'}`
+          : ORDER_ERRORS[res.error] || res.message || 'Order could not be saved. Please try again.');
         if(res.tracking){
-          toast(`Order book ho gaya ✓ Tracking: ${res.tracking}`);
-          msg.textContent = `${order.orderRef} ${order.courier} par book ho gaya — Tracking: ${res.tracking}`; msg.classList.add('ok'); msg.classList.remove('hidden');
+          toast(`Order booked ✓ Tracking: ${res.tracking}`);
+          msg.textContent = `${order.orderRef} ${order.courier} booked — Tracking: ${res.tracking}`; msg.classList.add('ok'); msg.classList.remove('hidden');
         } else {
-          toast('Order save ho gaya (Unbooked).');
+          toast('Order saved (Unbooked).');
         }
         if(printAfter && res.tracking) downloadAirwayBills([{id:res.id, courier:order.courier, ref:order.orderRef, tracking:res.tracking, date:res.date, amount:Number(order.amount),
           customer:order.customerName, phone:order.customerPhone, city:order.deliveryCity, address:order.deliveryAddress, items:order.items || 1,
@@ -2827,7 +2827,7 @@
         ['coRef','coAmount','coName','coPhone','coCity','coAddr','coWeight','coDetail','coNotes'].forEach(id => document.getElementById(id).value = '');
         document.getElementById('coItems').value = 1;
         loadClientDashboard();
-      }catch(err){ show('Internet connection check karein.'); }
+      }catch(err){ show('Please check your internet connection.'); }
       finally{ btns.forEach(b => b.disabled = false); }
     };
   }
@@ -2836,18 +2836,18 @@
    * undispatched: booked but not picked up · loadsheet: booked, not on a load sheet, still on the way */
   const isFinalSt = s => /^(home )?delivered\b/i.test(String(s || '').trim()) || isRet(s);
   const ORDER_LISTS = {
-    cancel: {filter: o => (o.status === 'Unbooked' && !o.tracking) || (o.courier === 'CityLine' && o.tracking && /^booked$/i.test(String(o.status).trim())), empty: 'Koi Unbooked order nahi jo cancel ho sake.'},
-    awb: {filter: o => o.tracking && !o.loadSheet && !isFinalSt(o.status), select: 1, empty: 'Sab booked orders ki load sheet ban chuki hai. Purani slip ke liye Again Airway Bill dekhein.'},
-    again: {filter: o => o.tracking, select: 1, empty: 'Abhi koi booked order nahi.'},
-    undispatched: {filter: o => isUndispatched(o), select: 1, empty: 'Koi un-dispatched order nahi — sab orders courier ne utha liye.'},
-    loadsheet: {filter: o => o.tracking && !o.loadSheet && !isFinalSt(o.status), select: 1, empty: 'Koi booked order load sheet ke liye baqi nahi.'}
+    cancel: {filter: o => (o.status === 'Unbooked' && !o.tracking) || (o.courier === 'CityLine' && o.tracking && /^booked$/i.test(String(o.status).trim())), empty: 'No orders available to cancel.'},
+    awb: {filter: o => o.tracking && !o.loadSheet && !isFinalSt(o.status), select: 1, empty: 'All booked orders have a load sheet. For an old slip, use Again Airway Bill.'},
+    again: {filter: o => o.tracking, select: 1, empty: 'No booked orders yet.'},
+    undispatched: {filter: o => isUndispatched(o), select: 1, empty: 'No un-dispatched orders — the courier has picked up all orders.'},
+    loadsheet: {filter: o => o.tracking && !o.loadSheet && !isFinalSt(o.status), select: 1, empty: 'No booked orders pending a load sheet.'}
   };
   const orderAddr = o => `${esc(o.address)}<br><small><b>${esc(o.city)}</b></small>`;
   async function loadOrdersPage(kind){
     const box = document.getElementById('pgList'), cfg = ORDER_LISTS[kind];
     const r = await getOrders();
     if(!document.getElementById('pgList')) return;                    // user left the page
-    if(!r.ok){ box.innerHTML = '<p class="adm-empty">Orders load nahi ho sake.</p>'; return; }
+    if(!r.ok){ box.innerHTML = '<p class="adm-empty">Orders could not be loaded.</p>'; return; }
     const list = r.orders.filter(o => o.status !== 'Cancelled' && cfg.filter(o));
     box.innerHTML = list.length ? `<table class="adm-table"><thead><tr>${cfg.select ? `<th><input type="checkbox" id="pgAll"></th>` : ''}<th>Order Ref</th><th>Tracking</th><th>Courier</th><th>Customer</th><th>Address</th><th>Product</th><th class="num">COD</th><th>Date</th><th>Status</th>${kind === 'cancel' ? '<th></th>' : ''}</tr></thead><tbody>
       ${list.map(o => `<tr data-courier="${esc(o.courier)}" data-q="${esc((o.ref + ' ' + o.tracking + ' ' + o.customer + ' ' + o.phone + ' ' + brandOf(o)).toLowerCase())}">${cfg.select ? `<td><input type="checkbox" class="pgSel" value="${esc(o.id)}"></td>` : ''}<td><b>${esc(o.ref)}</b>${IS_STAFF ? `<br><small class="brand-tag">${esc(brandOf(o))}</small>` : ''}${o.loadSheet ? `<br><small>${esc(o.loadSheet)}</small>` : ''}</td><td>${esc(o.tracking) || '—'}</td><td>${esc(o.courier) || '—'}</td>
@@ -2858,8 +2858,8 @@
       if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Pakka?'; return; }
       b.disabled = true;
       const res = await authApi('client_cancel_order', {id:b.dataset.cancel});
-      if(res.ok){ toast('Order cancel ho gaya.'); dropOrders(); loadOrdersPage('cancel'); loadClientDashboard(); }
-      else { toast(res.error === 'not_cancellable' ? 'Yeh order ab cancel nahi ho sakta.' : res.message || 'Cancel nahi ho saka.'); b.disabled = false; }
+      if(res.ok){ toast('Order cancelled.'); dropOrders(); loadOrdersPage('cancel'); loadClientDashboard(); }
+      else { toast(res.error === 'not_cancellable' ? 'This order can no longer be cancelled.' : res.message || 'Cancellation failed.'); b.disabled = false; }
     });
     const shown = tr => tr.style.display !== 'none';
     const all = document.getElementById('pgAll');
@@ -2868,7 +2868,7 @@
     if(lsc) lsc.onchange = () => {
       let n = 0;
       box.querySelectorAll('tbody tr').forEach(tr => { const on = !!lsc.value && tr.dataset.courier === lsc.value; tr.querySelector('.pgSel').checked = on; if(on) n++; });
-      document.getElementById('lsCount').textContent = lsc.value ? `${lsc.value} ke ${n} orders select ho gaye` : '';
+      document.getElementById('lsCount').textContent = lsc.value ? `${n} ${lsc.value} orders selected` : '';
     };
     const search = document.getElementById('pgSearch');
     if(search) search.oninput = () => {
@@ -2877,7 +2877,7 @@
     };
     const chosen = () => {
       const ids = [...box.querySelectorAll('.pgSel:checked')].filter(c => shown(c.closest('tr'))).map(c => c.value);
-      if(!ids.length) toast('Pehle orders select karein.');
+      if(!ids.length) toast('Select orders first.');
       return list.filter(o => ids.includes(o.id));
     };
     const print = document.getElementById('pgPrint');
@@ -2885,11 +2885,11 @@
     const load = document.getElementById('pgLoad');
     if(load) load.onclick = async () => {
       const sel = chosen(); if(!sel.length) return;
-      if(new Set(sel.map(o => o.courier)).size > 1){ toast('Ek load sheet me ek hi courier ke orders chunein.'); return; }
-      busy(load, true, 'Ban rahi hai…');
+      if(new Set(sel.map(o => o.courier)).size > 1){ toast('A load sheet can only have orders from one courier.'); return; }
+      busy(load, true, 'Please wait…');
       const res = IS_STAFF ? await authApi('staff_create_load_sheet', Object.assign({ids: sel.map(o => o.id)}, staffQ())) : await authApi('client_create_load_sheet', {ids: sel.map(o => o.id)});
       busy(load, false, 'Generate Load Sheet');
-      if(!res.ok){ toast(({not_loadable:'Kuch orders ki load sheet pehle hi ban chuki hai — page refresh karein.', mixed_courier:'Ek load sheet me ek hi courier ke orders chunein.'})[res.error] || 'Load sheet nahi ban saki.'); return; }
+      if(!res.ok){ toast(({not_loadable:'Some orders already have a load sheet — please refresh the page.', mixed_courier:'A load sheet can only have orders from one courier.'})[res.error] || 'Load sheet could not be created.'); return; }
       toast(`Load sheet ${res.id} ban gayi (${res.orders} orders).`);
       dropOrders();
       await downloadLoadSheet({id: res.id, date: res.date, courier: sel[0].courier}, sel, load);
@@ -2902,11 +2902,11 @@
     const box = document.getElementById('pgList');
     const [ls, ord] = await Promise.all([IS_STAFF ? authApi('staff_load_sheets', staffQ()) : authApi('client_load_sheets'), getOrders()]);
     if(!document.getElementById('pgList')) return;
-    if(!ls.ok || !ord.ok){ box.innerHTML = '<p class="adm-empty">Load sheets load nahi ho sakin.</p>'; return; }
+    if(!ls.ok || !ord.ok){ box.innerHTML = '<p class="adm-empty">Load sheets could not be loaded.</p>'; return; }
     box.innerHTML = table(['Load Sheet', 'Date', 'Courier', {t:'Orders', num:1}, {t:'COD Total', num:1}, ''],
       ls.loadSheets.map(l => `<tr><td><b>${esc(l.id)}</b></td><td>${esc(l.date)}</td><td>${esc(l.courier)}</td><td class="num">${l.orders}</td><td class="num">${rs(l.cod)}</td>
         <td><button class="btn btn-light adm-mini" data-ls="${esc(l.id)}">Download</button></td></tr>`),
-      'Abhi koi load sheet nahi bani. Generate Load Sheet se banayein.');
+      'No load sheets yet. Create one in Generate Load Sheet.');
     box.querySelectorAll('[data-ls]').forEach(b => b.onclick = () => {
       const l = ls.loadSheets.find(x => x.id === b.dataset.ls);
       downloadLoadSheet(l, ord.orders.filter(o => o.loadSheet === l.id), b);
@@ -2928,18 +2928,18 @@
       const from = val('olFrom'), to = val('olTo'), st = val('olStatus').toLowerCase();
       list = all.filter(o => (!from || o.date >= from) && (!to || o.date <= to) && (!st || String(o.status).trim().toLowerCase() === st));
       const box = document.getElementById('pgList');
-      box.innerHTML = list.length ? `<p class="pg-note">${list.length} orders · COD kul: <b>${rs(list.reduce((t, o) => t + (o.status === 'Cancelled' ? 0 : o.amount), 0))}</b></p>
+      box.innerHTML = list.length ? `<p class="pg-note">${list.length} orders · Total COD: <b>${rs(list.reduce((t, o) => t + (o.status === 'Cancelled' ? 0 : o.amount), 0))}</b></p>
         <table class="adm-table"><thead><tr><th>Date</th><th>Order Ref</th><th>Tracking</th><th>Courier</th><th>Customer</th><th>Address</th><th>Product</th><th class="num">Items</th><th class="num">Weight</th><th class="num">COD</th><th>Status</th></tr></thead><tbody>
         ${list.map(o => `<tr><td>${esc(o.date)}</td><td><b>${esc(o.ref)}</b>${IS_STAFF ? `<br><small class="brand-tag">${esc(brandOf(o))}</small>` : ''}</td><td>${esc(o.tracking) || '—'}</td><td>${esc(o.courier) || '—'}</td>
           <td>${esc(o.customer)}<br><small>${esc(o.phone)}</small></td><td>${orderAddr(o)}</td><td>${esc(o.detail) || '—'}</td><td class="num">${esc(o.items)}</td>
           <td class="num">${o.weight ? esc(o.weight) + ' kg' : '—'}</td><td class="num">${rs(o.amount)}</td><td>${statusPill(o.status)}${o.statusAt ? `<small class="ol-stat-at">Last update: ${esc(o.statusAt)}</small>` : ''}</td></tr>`).join('')}</tbody></table>`
-        : '<p class="adm-empty">Is date range / status me koi order nahi.</p>';
+        : '<p class="adm-empty">No orders for this date range / status.</p>';
     };
     const cols = [['Date','date'],['Order Ref','ref'],['Tracking','tracking'],['Courier','courier'],['Customer','customer'],['Phone','phone'],['City','city'],
       ['Address','address'],['Product','detail'],['Items','items'],['Weight (kg)','weight'],['COD','amount'],['Status','status'],['Last Status Update','statusAt'],['Load Sheet','loadSheet']];
     const fileName = ext => `TCL-Orders-${val('olFrom') || 'all'}-to-${val('olTo') || 'today'}.${ext}`;
     document.getElementById('olXls').onclick = async e => {
-      if(!list.length){ toast('Is filter me koi order nahi.'); return; }
+      if(!list.length){ toast('No orders match this filter.'); return; }
       const btn = e.currentTarget;
       busy(btn, true, '…');
       try{
@@ -2947,11 +2947,11 @@
         const ws = XLSX.utils.aoa_to_sheet([cols.map(c => c[0])].concat(list.map(o => cols.map(c => c[1] === 'amount' ? Number(o.amount) || 0 : String(o[c[1]] ?? '')))));
         const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Orders');
         XLSX.writeFile(wb, fileName('xlsx'));
-      }catch(err){ toast('Excel nahi ban saki — internet check karein.'); }
+      }catch(err){ toast('Excel could not be created — check your internet.'); }
       finally{ busy(btn, false, 'Excel'); }
     };
     document.getElementById('olPdf').onclick = async e => {
-      if(!list.length){ toast('Is filter me koi order nahi.'); return; }
+      if(!list.length){ toast('No orders match this filter.'); return; }
       const btn = e.currentTarget;
       busy(btn, true, '…');
       try{
@@ -2961,7 +2961,7 @@
           <table><thead><tr>${pc.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${list.map(o => `<tr>${pc.map(c => `<td>${c[1] === 'amount' ? rs(o.amount) : esc(o[c[1]])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
         await html2pdf().set({margin:6, filename:fileName('pdf'), html2canvas:{scale:2}, jsPDF:{unit:'mm', format:'a4', orientation:'landscape'}, pagebreak:{mode:['css','legacy'], avoid:'tr'}}).from(wrap).save();
         wrap.remove();
-      }catch(err){ toast('PDF nahi ban saki — internet check karein.'); }
+      }catch(err){ toast('PDF could not be created — check your internet.'); }
       finally{ busy(btn, false, 'PDF'); }
     };
     document.getElementById('olGo').onclick = render;
@@ -2995,7 +2995,7 @@
   // Every slip carries its own brand's Business Profile (o.shipper from the staff list, else the logged-in account).
   async function downloadAirwayBills(list, btn){
     const label = btn ? btn.textContent : '';
-    busy(btn, true, 'PDF ban rahi hai…');
+    busy(btn, true, 'Please wait…');
     try{
       await Promise.all([
         loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'),
@@ -3071,14 +3071,14 @@
       });
       const name = list.length === 1 ? `AWB-${(list[0].tracking || list[0].ref).replace(/[^\w-]/g, '')}.pdf` : `AWB-${list.length}-orders.pdf`;
       pdf.save(name);
-      toast('Airway bill PDF download ho gayi.');
-    }catch(err){ toast('PDF nahi ban saki — internet check karein.'); }
+      toast('Airway bill PDF downloaded.');
+    }catch(err){ toast('PDF could not be created — check your internet.'); }
     finally{ busy(btn, false, label); }
   }
   // the sheet the courier rider signs at pickup: one line per parcel, totals, and signature boxes
   async function downloadLoadSheet(ls, list, btn){
     const label = btn ? btn.textContent : '';
-    busy(btn, true, 'PDF ban rahi hai…');
+    busy(btn, true, 'Please wait…');
     try{
       await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
       const pdf = new window.jspdf.jsPDF({unit:'mm', format:'a4', compress:true});
@@ -3103,7 +3103,7 @@
       };
       header();
       pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5); pdf.setTextColor(17, 17, 17);
-      pdf.text(pdf.splitTextToSize(`Shipper: ${shipper}   ·   Courier: ${ls.courier}   ·   Date: ${ls.date}   ·   Parcels: ${list.length}   ·   COD kul: ${rs(cod)}`, W), X, y + 3);
+      pdf.text(pdf.splitTextToSize(`Shipper: ${shipper}   ·   Courier: ${ls.courier}   ·   Date: ${ls.date}   ·   Parcels: ${list.length}   ·   Total COD: ${rs(cod)}`, W), X, y + 3);
       y += multi ? 10 : 7;
       tableHead();
       list.forEach((o, i) => {
@@ -3121,7 +3121,7 @@
       pdf.setDrawColor(17, 17, 17); pdf.line(X, y, X + 80, y); pdf.line(X + W - 80, y, X + W, y);
       pdf.setFontSize(9); pdf.text('Rider Name & Signature', X + 40, y + 5, {align: 'center'}); pdf.text('Shipper Signature', X + W - 40, y + 5, {align: 'center'});
       pdf.save(`LoadSheet-${ls.id}.pdf`);
-    }catch(err){ toast('PDF nahi ban saki — internet check karein.'); }
+    }catch(err){ toast('PDF could not be created — check your internet.'); }
     finally{ busy(btn, false, label); }
   }
   /* ---------- Delivery Ratio: courier / city / product ---------- */
@@ -3154,19 +3154,19 @@
       Object.values(merged).forEach(r => { r.transit = Math.max(0, r.sent - r.delivered - r.returned); });
       const list = Object.values(merged).filter(r => (r.sent > 0 || kind === 'courier') && (!q || r.name.toLowerCase().includes(q))).sort((a, b) => (b.delivered + b.returned) - (a.delivered + a.returned) || a.name.localeCompare(b.name));
       const head = {courier: 'Courier', city: 'City', product: 'Product'}[kind];
-      box.innerHTML = table([head, {t:'Delivered', num:1}, {t:'Returned', num:1}, {t:'Total', num:1}, {t:'Rastay Mein', num:1}, 'Delivery Ratio'],
+      box.innerHTML = table([head, {t:'Delivered', num:1}, {t:'Returned', num:1}, {t:'Total', num:1}, {t:'In Transit', num:1}, 'Delivery Ratio'],
         // ratio of finished parcels only (delivered + returned); parcels still on the way are not part of it
         list.map(r => { const done = r.delivered + r.returned, dp = pct(r.delivered, done), rp = done ? Math.round((100 - dp) * 10) / 10 : 0;
           return `<tr><td><b>${esc(r.name)}</b></td><td class="num">${r.delivered}</td><td class="num">${r.returned}</td><td class="num">${done}</td>
             <td class="num">${r.transit ? `<span class="rt-transit">🚚 ${r.transit}</span>` : '<small>0</small>'}</td>
-            <td style="min-width:180px">${done ? `<div class="cd-bar rt-bar"><span class="ok" style="width:${dp}%"></span><span class="bad" style="width:${rp}%"></span></div><small>${dp}% delivered · ${rp}% return</small>` : '<small>Abhi koi delivered / return nahi — sab parcel rastay mein</small>'}</td></tr>`; }),
-        'Is period me koi parcel nahi.');
+            <td style="min-width:180px">${done ? `<div class="cd-bar rt-bar"><span class="ok" style="width:${dp}%"></span><span class="bad" style="width:${rp}%"></span></div><small>${dp}% delivered · ${rp}% return</small>` : '<small>No delivered / returned yet — all parcels in transit</small>'}</td></tr>`; }),
+        'No parcels in this period.');
     };
     const load = async () => {
       box.innerHTML = '<p class="adm-empty">Loading…</p>';
       const r = await authApi('client_delivery_ratio', {days: Number(val('rtDays'))});
       if(!document.getElementById('pgList')) return;
-      if(!r.ok){ box.innerHTML = '<p class="adm-empty">Data load nahi ho saka.</p>'; return; }
+      if(!r.ok){ box.innerHTML = '<p class="adm-empty">Data could not be loaded.</p>'; return; }
       data = r; render();
     };
     document.getElementById('rtDays').onchange = load;
@@ -3186,20 +3186,20 @@
       const q = days.value === 'c' ? {from: from.value, to: to.value} : {days: Number(days.value)};
       const r = await authApi('client_finance', q);
       if(!document.getElementById('pgList')) return;
-      if(!r.ok){ box.innerHTML = '<p class="adm-empty">Report load nahi ho saki.</p>'; return; }
+      if(!r.ok){ box.innerHTML = '<p class="adm-empty">Report could not be loaded.</p>'; return; }
       last = r; const t = r.totals;
       const stat = (label, value, cls, note) => `<div class="adm-stat ${cls||''}"><small>${esc(label)}</small><b>${value}</b>${note ? `<em>${esc(note)}</em>` : ''}</div>`;
       document.getElementById('frStats').innerHTML = stat('Received Amount (COD)', rs(t.cod), 'green', `${t.delivered} delivered parcels`) + stat('Shipping Charges', rs(t.charges), 'red', `${t.delivered + t.returned} parcels`)
         + stat('GST Tax', rs(t.gst), 'red') + stat('Govt Tax', rs(t.tax), 'red') + stat('Net Amount', rs(t.net), 'gold', `${t.returned} returned parcels shamil`)
-        + stat('Settled', rs(t.settled), 'green', 'Aap ko mil chuka') + stat('Pending', rs(t.pending), 'red', 'Abhi milna hai');
+        + stat('Settled', rs(t.settled), 'green', 'Received') + stat('Pending', rs(t.pending), 'red', 'Pending');
       box.innerHTML = table(['Date', 'Tracking', 'Order Ref', 'City', 'Status', {t:'COD', num:1}, {t:'Shipping', num:1}, {t:'GST', num:1}, {t:'Govt Tax', num:1}, {t:'Net', num:1}, 'Payment'],
         r.orders.map(o => `<tr><td>${esc(o.date)}</td><td>${esc(o.tracking)}</td><td>${esc(o.ref)}</td><td>${esc(o.city)}</td><td>${statusPill(o.status)}</td><td class="num">${rs(o.cod)}</td>
           <td class="num">${rs(o.charges)}</td><td class="num">${rs(o.gst)}</td><td class="num">${rs(o.tax)}</td><td class="num"><b>${rs(o.net)}</b></td><td>${statusPill(o.payment)}</td></tr>`),
-        'Is period me koi delivered ya returned parcel nahi.');
+        'No delivered or returned parcels in this period.');
     };
     document.getElementById('frGo').onclick = load;
     document.getElementById('frXls').onclick = async e => {
-      if(!last || !last.orders.length){ toast('Is period me koi parcel nahi.'); return; }
+      if(!last || !last.orders.length){ toast('No parcels in this period.'); return; }
       const btn = e.currentTarget; busy(btn, true, '…');
       try{
         await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
@@ -3208,7 +3208,7 @@
         const ws = XLSX.utils.aoa_to_sheet([cols.map(c => c[0])].concat(last.orders.map(o => cols.map(c => o[c[1]] ?? ''))));
         const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Finance');
         XLSX.writeFile(wb, `TCL-Finance-${last.from || 'all'}-to-${last.to || 'today'}.xlsx`);
-      }catch(err){ toast('Excel nahi ban saki — internet check karein.'); }
+      }catch(err){ toast('Excel could not be created — check your internet.'); }
       finally{ busy(btn, false, 'Excel'); }
     };
     load();
@@ -3216,14 +3216,14 @@
 
   /* ---------- Shopify: connect the store, then pick orders to book ---------- */
   const SHOPIFY_ERRORS = {
-    bad_store: 'Store address sahi likhein (mystore.myshopify.com).', missing: 'Admin API token ya Client ID + Secret dono likhein.',
-    shopify_not_connected: 'Pehle Setting → Shopify Integration me store jodein.', too_many: 'Ek dafa me 15 orders tak chunein.'
+    bad_store: 'Store address sahi likhein (mystore.myshopify.com).', missing: 'Enter the Admin API token, or both Client ID and Secret.',
+    shopify_not_connected: 'Connect your store first in Setting → Shopify Integration.', too_many: 'Select up to 15 orders at a time.'
   };
   async function initShopifyPage(){
     const r = await authApi('client_shopify');
     const state = document.getElementById('spState');
     if(!state || !r.ok) return;
-    state.innerHTML = r.connected ? `✅ Jud gaya: <b>${esc(r.store)}</b> — orders ke liye <a href="#" class="adm-link" data-go="Shopify Orders">Shopify Orders</a> kholein.` : 'Abhi koi store nahi juda.';
+    state.innerHTML = r.connected ? `✅ Jud gaya: <b>${esc(r.store)}</b> — orders ke liye <a href="#" class="adm-link" data-go="Shopify Orders">Shopify Orders</a> kholein.` : 'No store connected.';
     document.getElementById('spStore').value = r.store || '';
     document.getElementById('spOff').classList.toggle('hidden', !r.connected);
     const form = document.getElementById('spForm'), msg = document.getElementById('pgMsg');
@@ -3233,10 +3233,10 @@
       const btn = form.querySelector('.co-save'); btn.disabled = true; show('');
       try{
         const res = await authApi('client_shopify_save', {store:val('spStore'), apiToken:val('spToken'), clientId:val('spCid'), secret:val('spSecret')});
-        if(!res.ok) return show(SHOPIFY_ERRORS[res.error] || res.message || 'Store nahi jud saka.');
+        if(!res.ok) return show(SHOPIFY_ERRORS[res.error] || res.message || 'Store could not be connected.');
         ['spToken','spCid','spSecret'].forEach(id => document.getElementById(id).value = '');
-        show(`Store jud gaya: ${res.shop || res.store}`, true); initShopifyPage();
-      }catch(err){ show('Internet connection check karein.'); }
+        show(`Store connected: ${res.shop || res.store}`, true); initShopifyPage();
+      }catch(err){ show('Please check your internet connection.'); }
       finally{ btn.disabled = false; }
     };
     document.getElementById('spOff').onclick = async e => {
@@ -3260,7 +3260,7 @@
       box.innerHTML = orders.length ? `<datalist id="soCities">${cities.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
         <table class="adm-table"><thead><tr><th><input type="checkbox" id="pgAll"></th><th>Order</th><th>Customer</th><th>City</th><th>Address</th><th>Product</th><th class="num">COD</th><th>Weight (kg)</th><th>Status</th></tr></thead><tbody>
         ${orders.map(o => `<tr data-id="${esc(o.id)}"><td>${o.booked ? '' : `<input type="checkbox" class="pgSel" value="${esc(o.id)}">`}</td><td><b>${esc(o.name)}</b><br><small>${esc(o.date)}</small></td>
-          <td>${esc(o.customer)}<br><small>${esc(o.phone) || '<span style="color:var(--red)">phone nahi</span>'}</small></td>
+          <td>${esc(o.customer)}<br><small>${esc(o.phone) || '<span style="color:var(--red)">no phone</span>'}</small></td>
           <td><input class="input so-city" list="soCities" value="${esc(matchCity(o.city))}" style="min-width:120px"></td><td>${esc(o.address)}</td><td>${esc(o.detail) || '—'}</td>
           <td class="num">${rs(o.amount)}${o.paid === 'paid' ? '<br><small>Paid</small>' : ''}</td>
           <td><input class="input so-w" type="number" min="0" step="0.01" value="${esc(o.weight)}" placeholder="1" style="width:80px"></td>
@@ -3283,15 +3283,15 @@
       const btn = e.currentTarget;
       const picks = [...box.querySelectorAll('.pgSel:checked')].map(c => { const tr = c.closest('tr');
         return {id: c.value, courier: val('soCourier'), city: tr.querySelector('.so-city').value.trim(), weight: tr.querySelector('.so-w').value}; });
-      if(!picks.length){ toast('Pehle orders select karein.'); return; }
+      if(!picks.length){ toast('Select orders first.'); return; }
       if(picks.length > 15){ toast(SHOPIFY_ERRORS.too_many); return; }
       const bad = picks.find(p => cities.length && !cities.includes(p.city));
       if(bad){ toast(`${orders.find(o => o.id === bad.id).name}: city list me se chunein.`); return; }
-      busy(btn, true, `Book ho rahe hain (${picks.length})…`);
+      busy(btn, true, `Booking (${picks.length})…`);
       try{
         const r = await authApi('client_shopify_book', {orders: picks});
         dropOrders();
-        if(!r.ok){ toast(SHOPIFY_ERRORS[r.error] || r.message || 'Book nahi ho sake.'); return; }
+        if(!r.ok){ toast(SHOPIFY_ERRORS[r.error] || r.message || 'Booking failed.'); return; }
         let okN = 0;
         r.results.forEach(x => {
           const tr = box.querySelector(`tr[data-id="${x.id}"]`); if(!tr) return;
@@ -3302,9 +3302,9 @@
             const o = orders.find(o => o.id === x.id); if(o) o.booked = x.tracking || x.status;
           } else cell.innerHTML = `<span class="pill-s bad">Book nahi hua</span><br><small>${esc(x.message || ORDER_ERRORS[x.error] || x.error)}</small>`;
         });
-        toast(`${okN} / ${r.results.length} orders book ho gaye.`);
+        toast(`${okN} / ${r.results.length} orders booked.`);
         loadClientDashboard();
-      }catch(err){ toast('Internet connection check karein.'); }
+      }catch(err){ toast('Please check your internet connection.'); }
       finally{ busy(btn, false, 'Book Selected'); }
     };
     load();
@@ -3325,10 +3325,10 @@
         ${d.lines.map((l, n) => `<tr><td>${n + 1}</td><td>${esc(l.tracking)}</td><td>${esc(l.ref)}</td><td>${esc(l.customer)}</td><td>${esc(l.city)}</td><td>${esc(l.status)}</td>
           <td>${rs(/^returned/i.test(l.status) ? 0 : l.cod)}</td><td>${rs(l.charges)}</td><td>${rs(l.gst)}</td><td>${rs(l.tax)}</td><td><b>${rs(l.net)}</b></td></tr>`).join('')}
         <tr class="cpr-total"><td colspan="6">Total</td><td>${rs(t.cod)}</td><td>${rs(t.charges)}</td><td>${rs(t.gst)}</td><td>${rs(t.tax)}</td><td>${rs(t.net)}</td></tr></tbody></table>
-        <p style="margin-top:14px;color:#6b7590">Returned parcel par sirf shipping + GST katta hai. Head office Attock · 0305-8391111 · trustcourierlogistic.com</p></div>`);
+        <p style="margin-top:14px;color:#6b7590">Returned parcels are charged shipping + GST only. Head office Attock · 0305-8391111 · trustcourierlogistic.com</p></div>`);
       await html2pdf().set({margin:6, filename:`${i.invoiceNo || 'CPR'}.pdf`, html2canvas:{scale:2}, jsPDF:{unit:'mm', format:'a4', orientation:'landscape'}, pagebreak:{mode:['css','legacy'], avoid:'tr'}}).from(wrap).save();
       wrap.remove();
-    }catch(err){ toast('PDF nahi ban saki — internet check karein.'); }
+    }catch(err){ toast('PDF could not be created — check your internet.'); }
     finally{ busy(btn, false, label); }
   }
   async function loadCprPage(){
@@ -3338,19 +3338,19 @@
     box.innerHTML = r.ok ? table(['CPR / Invoice', 'Courier', 'Date', {t:'Amount', num:1}, 'Status', 'PDF'],
       r.invoices.map(i => `<tr><td><b>${esc(i.invoiceNo || i.id)}</b></td><td>${esc(i.courier)}</td><td>${esc(i.date)}</td><td class="num">${rs(i.amount)}</td><td>${statusPill(i.status)}</td>
         <td>${/^https:\/\/(drive|docs)\.google\.com\//.test(i.file) ? `<a class="adm-link" href="${esc(i.file)}" target="_blank" rel="noopener">Download</a>` : `<button class="btn btn-light adm-mini" data-cpr="${esc(i.id)}">Download</button>`}</td></tr>`),
-      'Abhi koi CPR nahi aayi. Weekly payment hone par yahan aayegi.') : '<p class="adm-empty">CPR load nahi ho sakin.</p>';
+      'No CPRs yet. They appear here after each weekly payment.') : '<p class="adm-empty">CPRs could not be loaded.</p>';
     box.querySelectorAll('[data-cpr]').forEach(b => b.onclick = async () => {
       const d = await authApi('client_invoice_detail', {id: b.dataset.cpr});
-      if(d.ok) downloadCpr(d, b); else toast('CPR nahi mil saki.');
+      if(d.ok) downloadCpr(d, b); else toast('CPR not found.');
     });
   }
 
   /* ---------- client portal: settings pages ---------- */
   const SETTING_ERRORS = {
-    missing: 'Star (*) wale saare khane bharein.', bad_phone: 'Phone 03xxxxxxxxx likhein.', bad_cnic: 'CNIC 13 hindse ka hona chahiye (xxxxx-xxxxxxx-x).',
-    bad_username: 'Username 3–30 harf ka ho: sirf a-z, 0-9, nuqta (.), dash (-) ya underscore (_).', username_taken: 'Yeh username pehle se kisi ka hai — koi aur chunein.',
-    bad_city: 'City list me se chunein.', wrong_password: 'Old password ghalat hai.', short_password: 'Naya password kam az kam 8 characters ka ho.',
-    password_mismatch: 'New aur Confirm password ek jaise nahi.'
+    missing: 'Please fill in all fields marked *.', bad_phone: 'Phone 03xxxxxxxxx likhein.', bad_cnic: 'CNIC must be 13 digits (xxxxx-xxxxxxx-x).',
+    bad_username: 'Username must be 3–30 characters: a-z, 0-9, dot (.), dash (-) or underscore (_) only.', username_taken: 'Yeh username pehle se kisi ka hai — koi aur chunein.',
+    bad_city: 'Select a city from the list.', wrong_password: 'Old password is incorrect.', short_password: 'New password must be at least 8 characters.',
+    password_mismatch: 'New and Confirm password do not match.'
   };
   function settingsForm(action, collect, okMsg, after){
     const form = document.getElementById('pgForm'), msg = document.getElementById('pgMsg');
@@ -3360,10 +3360,10 @@
       msg.classList.add('hidden'); btn.disabled = true;
       try{
         const r = await authApi(action, collect());
-        if(!r.ok){ msg.textContent = SETTING_ERRORS[r.error] || 'Save nahi ho saka.'; msg.classList.toggle('ok', false); msg.classList.remove('hidden'); return; }
+        if(!r.ok){ msg.textContent = SETTING_ERRORS[r.error] || 'Could not save.'; msg.classList.toggle('ok', false); msg.classList.remove('hidden'); return; }
         msg.textContent = okMsg; msg.classList.add('ok'); msg.classList.remove('hidden');
         if(after) after();
-      }catch(err){ msg.textContent = 'Internet connection check karein.'; msg.classList.remove('hidden'); }
+      }catch(err){ msg.textContent = 'Please check your internet connection.'; msg.classList.remove('hidden'); }
       finally{ btn.disabled = false; }
     };
   }
@@ -3374,9 +3374,9 @@
     set('bpBrand', v.brand); set('bpUser', v.username); set('bpPhone', v.phone); set('bpCnic', v.cnic); set('bpCity', v.city); set('bpAddr', v.address);
     const cities = c.ok ? c.cities : [];
     fillList('bpCityList', cities);
-    document.getElementById('bpCityHint').textContent = cities.length ? `Poore Pakistan ki ${cities.length} cities` : '';
+    document.getElementById('bpCityHint').textContent = cities.length ? `${cities.length} cities across Pakistan` : '';
     settingsForm('client_profile_save', () => ({brand:val('bpBrand'), username:val('bpUser'), phone:val('bpPhone'), cnic:val('bpCnic'), city:val('bpCity'), address:val('bpAddr')}),
-      'Business profile save ho gayi.', loadClientDashboard);
+      'Business profile saved.', loadClientDashboard);
   }
   async function initBankPage(){
     const p = await authApi('client_profile');
@@ -3384,21 +3384,21 @@
     document.getElementById('bkBank').value = p.profile.bankName || '';
     document.getElementById('bkTitle').value = p.profile.accountTitle || '';
     document.getElementById('bkNum').value = p.profile.accountNumber || '';
-    settingsForm('client_bank_save', () => ({bankName:val('bkBank'), accountTitle:val('bkTitle'), accountNumber:val('bkNum')}), 'Bank details save ho gayi.', loadClientDashboard);
+    settingsForm('client_bank_save', () => ({bankName:val('bkBank'), accountTitle:val('bkTitle'), accountNumber:val('bkNum')}), 'Bank details saved.', loadClientDashboard);
   }
   function initPasswordPage(){
     settingsForm('client_password', () => ({oldPassword:document.getElementById('cpOld').value, newPassword:document.getElementById('cpNew').value,
-      confirmPassword:document.getElementById('cpConfirm').value}), 'Password badal gaya. Agli dafa naya password istemal karein.',
+      confirmPassword:document.getElementById('cpConfirm').value}), 'Password changed. Use the new password next time.',
       () => ['cpOld','cpNew','cpConfirm'].forEach(id => document.getElementById(id).value = ''));
   }
   /* ---------- client portal: own details, totals and orders from the client's ledger sheet ---------- */
   // refresh=true also asks PostEx for the latest statuses and weights (the backend allows that once a minute)
-  // "Din ke Orders" card: orders of one date (today by default) — total, booked / unbooked, COD, and the split per courier and per brand.
+  // "Daily Orders" card: orders of one date (today by default) — total, booked / unbooked, COD, and the split per courier and per brand.
   // fetchList(date) returns that day's orders ({status, amount, courier, brand or shipper}) or null on error. Keeps the picked date on redraws.
   function dayBox(box, fetchList){
     const prev = box.querySelector('input'), d0 = prev && prev.value ? prev.value : today();
-    box.innerHTML = `<div class="day-head"><h3 class="co-title">📅 Din ke Orders</h3>
-      <div class="day-tools"><input type="date" class="input" aria-label="Date" value="${d0}"><button class="btn btn-gold" type="button">Aaj</button></div></div><div class="day-body"></div>`;
+    box.innerHTML = `<div class="day-head"><h3 class="co-title">📅 Daily Orders</h3>
+      <div class="day-tools"><input type="date" class="input" aria-label="Date" value="${d0}"><button class="btn btn-gold" type="button">Today</button></div></div><div class="day-body"></div>`;
     const inp = box.querySelector('input'), body = box.querySelector('.day-body');
     let seq = 0;
     const draw = async () => {
@@ -3406,18 +3406,18 @@
       body.innerHTML = '<p class="adm-empty">Loading…</p>';
       let list = null; try{ list = await fetchList(d); }catch(e){}
       if(n !== seq) return;
-      if(!list){ body.innerHTML = '<p class="adm-empty">Data load nahi ho saka.</p>'; return; }
+      if(!list){ body.innerHTML = '<p class="adm-empty">Data could not be loaded.</p>'; return; }
       const st = o => String(o.status || '').trim().toLowerCase();
       const live = list.filter(o => st(o) !== 'cancelled'), cancelled = list.length - live.length;
       const unb = live.filter(o => st(o) === 'unbooked' && !o.tracking).length, cod = live.reduce((t, o) => t + Number(o.amount || 0), 0);
-      const label = d === today() ? 'Aaj' : d.split('-').reverse().join('-');
+      const label = d === today() ? 'Today' : d.split('-').reverse().join('-');
       const tile = (k, v, cls, note) => `<div class="adm-stat ${cls||''}"><small>${esc(k)}</small><b>${v}</b>${note ? `<em>${esc(note)}</em>` : ''}</div>`;
       const group = key => { const m = {}; live.forEach(o => { const k = key(o) || '—'; m[k] = m[k] || {n: 0, cod: 0}; m[k].n++; m[k].cod += Number(o.amount || 0); });
         return Object.entries(m).sort((a, b) => b[1].n - a[1].n); };
       const split = (t, g) => `<div class="day-split"><small>${t}</small>${g.map(([k, v]) => `<span><b>${esc(k)}</b> ${v.n} · ${rs(v.cod)}</span>`).join('')}</div>`;
       const brands = group(o => o.brand !== undefined ? o.brand : brandOf(o));
       body.innerHTML = `<div class="adm-stats">${tile('Total Orders', live.length, '', label + (cancelled ? ` · ${cancelled} cancel` : ''))}${tile('Booked', live.length - unb, 'green', 'Courier par book')}
-        ${tile('Unbooked', unb, 'red', 'Abhi book nahi hue')}${tile('COD Kul', rs(cod), 'gold', label + ' ke orders')}</div>
+        ${tile('Unbooked', unb, 'red', 'Not booked yet')}${tile('Total COD', rs(cod), 'gold', label + ' orders')}</div>
         ${live.length ? split('Courier', group(o => o.courier)) : ''}${brands.length > 1 ? split('Brand', brands) : ''}`;
     };
     inp.onchange = draw;
@@ -3442,17 +3442,17 @@
     if(!DASH) await loadClientDashboard();
     const box = document.getElementById('pgList');
     if(!box || curPage !== page) return;
-    if(!DASH){ box.innerHTML = '<p class="adm-empty">Orders load nahi ho sake.</p>'; return; }
+    if(!DASH){ box.innerHTML = '<p class="adm-empty">Orders could not be loaded.</p>'; return; }
     const cfg = DASH_LISTS[page], d = DASH.days;
     const from = d ? new Date(Date.now() - (d - 1) * 86400e3 - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10) : '';
     const list = DASH.rows.filter(o => (!cfg.period || !from || o.date >= from) && cfg.f(o));
     const multi = new Set(DASH.rows.map(o => o.brand)).size > 1;
     const tot = k => Math.round(list.reduce((t, o) => t + (Number(o[k]) || 0), 0) * 100) / 100;
-    box.innerHTML = list.length ? `<p class="pg-note">${list.length} orders${cfg.period ? ' · ' + (d ? 'Pichle ' + d + ' din' : 'Shuru se ab tak') : ''} · COD: <b>${rs(tot('cod'))}</b>${cfg.money ? ' · Net: <b>' + rs(tot('net')) + '</b>' : ''}</p>
+    box.innerHTML = list.length ? `<p class="pg-note">${list.length} orders${cfg.period ? ' · ' + (d ? 'Last ' + d + ' days' : 'All time') : ''} · COD: <b>${rs(tot('cod'))}</b>${cfg.money ? ' · Net: <b>' + rs(tot('net')) + '</b>' : ''}</p>
       <table class="adm-table"><thead><tr><th>Date</th><th>Order Ref</th><th>Tracking</th><th>Customer</th><th>City</th><th>Status</th><th class="num">COD</th>${cfg.money ? '<th class="num">Net</th><th>Payment</th>' : ''}</tr></thead><tbody>
       ${list.map(o => `<tr data-q="${esc([o.ref, o.tracking, o.customer, o.city, o.brand].join(' ').toLowerCase())}"><td>${esc(o.date)}</td><td><b>${esc(o.ref)}</b>${multi ? `<br><small class="brand-tag">${esc(o.brand)}</small>` : ''}</td><td>${esc(o.tracking) || '—'}</td>
         <td>${esc(o.customer)}</td><td>${esc(o.city)}</td><td>${statusPill(o.status)}${o.statusAt ? `<small class="ol-stat-at">Last update: ${esc(o.statusAt)}</small>` : ''}</td><td class="num">${rs(o.cod)}</td>${cfg.money ? `<td class="num">${rs(o.net)}</td><td>${esc(o.payment) || 'Pending'}</td>` : ''}</tr>`).join('')}</tbody></table>`
-      : '<p class="adm-empty">Is card me abhi koi order nahi.</p>';
+      : '<p class="adm-empty">No orders in this card.</p>';
     const search = document.getElementById('pgSearch');
     search.oninput = () => { const q = search.value.trim().toLowerCase(); box.querySelectorAll('tbody tr').forEach(tr => tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'); };
   }
@@ -3463,7 +3463,7 @@
     try{
       const days = Number(document.getElementById('cdDays').value);
       const r = IS_STAFF ? await authApi('staff_dashboard', Object.assign({days, refresh: refresh === true}, staffQ())) : await authApi('client_dashboard', {days, refresh: refresh === true});
-      if(!r.ok){ info.innerHTML = '<p class="adm-empty">Data load nahi ho saka.</p>'; return; }
+      if(!r.ok){ info.innerHTML = '<p class="adm-empty">Data could not be loaded.</p>'; return; }
       const c = r.client, s = r.summary, o = r.overall;
       DASH = r.rows ? {rows: r.rows, days} : null;
       const row = (k, v) => `<div><small>${esc(k)}</small><b>${esc(v) || '—'}</b></div>`;
@@ -3474,19 +3474,19 @@
       dayBox(document.getElementById('cdDay'), async d => { const r = await getOrders(); return r.ok ? r.orders.filter(o => String(o.date || '').slice(0, 10) === d) : null; });
       // card lists need the orders from the server; an older backend sends none, so those cards stay plain
       const stat = (label, value, cls, note, go) => { if(go && go !== 'Un-Dispatched Orders' && !DASH) go = ''; return `<div class="adm-stat ${cls||''}${go ? ' cd-link' : ''}"${go ? ` data-go="${go}" role="button" tabindex="0"` : ''}><small>${esc(label)}</small><b>${value}</b>${note ? `<em>${esc(note)}</em>` : ''}</div>`; };
-      const period = days ? `Pichle ${days} din` : 'Shuru se ab tak';
+      const period = days ? `Last ${days} days` : 'All time';
       stats.innerHTML = stat('Total Orders', s.total, '', period, 'Total Orders') + stat('Delivered', s.delivered, 'green', period, 'Delivered Orders') + stat('Returned', s.returned, 'red', period, 'Returned Orders')
-        + stat('In Transit', s.inTransit, 'gold', 'Raste me orders', 'In Transit Orders') + stat('Un-Dispatched', o.undispatched, 'red', 'Book hain, courier ne nahi uthaye — click karein', 'Un-Dispatched Orders')
-        + stat('Payment Pending', rs(s.pending), 'red', s.pendingOrders != null ? `TCL se milna baqi · ${s.pendingOrders} orders${s.pendingInvoiced ? ` · Invoice ban gayi: ${rs(s.pendingInvoiced)}` : ''}` : 'TCL se milna baqi', 'Payment Pending Orders') + stat('Payment Settled', rs(s.settled), 'green', 'Aap ko mil chuka', 'Payment Settled Orders');
+        + stat('In Transit', s.inTransit, 'gold', 'Orders on the way', 'In Transit Orders') + stat('Un-Dispatched', o.undispatched, 'red', 'Booked, awaiting courier pickup', 'Un-Dispatched Orders')
+        + stat('Payment Pending', rs(s.pending), 'red', s.pendingOrders != null ? `Due from TCL · ${s.pendingOrders} orders${s.pendingInvoiced ? ` · Invoiced: ${rs(s.pendingInvoiced)}` : ''}` : 'Due from TCL', 'Payment Pending Orders') + stat('Payment Settled', rs(s.settled), 'green', 'Received', 'Payment Settled Orders');
       // whole-account delivery ratio of finished parcels only (delivered + returned); in-process parcels are shown but not in the %
       const done = o.delivered + o.returned;
       const dPct = done ? Math.round(o.delivered / done * 1000) / 10 : 0, rPct = done ? Math.round((100 - dPct) * 10) / 10 : 0;
       ratio.innerHTML = `<h3 class="co-title">Overall Delivery Ratio <small>(${done} parcels: delivered + return)</small></h3>
         <div class="cd-bar">${done ? `<span class="ok" style="width:${dPct}%"></span><span class="bad" style="width:${rPct}%"></span>` : ''}</div>
         <div class="cd-legend"><div><i class="ok"></i>Delivered <b>${o.delivered}</b> · ${dPct}%</div><div><i class="bad"></i>Returned <b>${o.returned}</b> · ${rPct}%</div></div>
-        ${r.lastSync ? `<p class="pg-note" style="margin:10px 0 0">Courier se last update: ${esc(r.lastSync)}</p>` : ''}`;
-      if(refresh === true) toast('Dashboard update ho gaya.');
-    }catch(err){ info.innerHTML = '<p class="adm-empty">Internet check karein.</p>'; }
+        ${r.lastSync ? `<p class="pg-note" style="margin:10px 0 0">Last courier update: ${esc(r.lastSync)}</p>` : ''}`;
+      if(refresh === true) toast('Dashboard updated.');
+    }catch(err){ info.innerHTML = '<p class="adm-empty">Please check your internet connection.</p>'; }
     finally{ busy(btn, false, '⟳ Refresh'); }
   }
   document.getElementById('cdRefresh').onclick = () => loadClientDashboard(true);
