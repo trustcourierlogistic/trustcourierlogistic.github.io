@@ -2976,7 +2976,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
         const pc = cols.filter(c => !['phone','loadSheet'].includes(c[1]));
         const wrap = pdfWrap(1080, `<div class="ls-pdf"><div class="ls-hd"><b>TRUST COURIER LOGISTIC — ORDER LOGS</b><span>${esc(val('olFrom'))} → ${esc(val('olTo'))} · ${list.length} orders${val('olStatus') ? ' · ' + esc(val('olStatus')) : ''}</span></div>
           <table><thead><tr>${pc.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${list.map(o => `<tr>${pc.map(c => `<td>${c[1] === 'amount' ? rs(o.amount) : esc(o[c[1]])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
-        await html2pdf().set({margin:6, filename:fileName('pdf'), html2canvas:{scale:2}, jsPDF:{unit:'mm', format:'a4', orientation:'landscape'}, pagebreak:{mode:['css','legacy'], avoid:'tr'}}).from(wrap).save();
+        await html2pdf().set({margin:6, filename:fileName('pdf'), html2canvas:{scale:2, scrollX:0, scrollY:0}, jsPDF:{unit:'mm', format:'a4', orientation:'landscape'}, pagebreak:{mode:['css','legacy'], avoid:'tr'}}).from(wrap).save();
         wrap.remove();
       }catch(err){ toast('PDF could not be created — check your internet.'); }
       finally{ busy(btn, false, 'PDF'); }
@@ -3343,7 +3343,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
           <td>${rs(/^returned/i.test(l.status) ? 0 : l.cod)}</td><td>${rs(l.charges)}</td><td>${rs(l.gst)}</td><td>${rs(l.tax)}</td><td><b>${rs(l.net)}</b></td></tr>`).join('')}
         <tr class="cpr-total"><td colspan="6">Total</td><td>${rs(t.cod)}</td><td>${rs(t.charges)}</td><td>${rs(t.gst)}</td><td>${rs(t.tax)}</td><td>${rs(t.net)}</td></tr></tbody></table>
         <p style="margin-top:14px;color:#6b7590">Returned parcels are charged shipping + GST only. Head office Attock · 0305-8391111 · trustcourierlogistic.com</p></div>`);
-      await html2pdf().set({margin:6, filename:`${i.invoiceNo || 'CPR'}.pdf`, html2canvas:{scale:2}, jsPDF:{unit:'mm', format:'a4', orientation:'landscape'}, pagebreak:{mode:['css','legacy'], avoid:'tr'}}).from(wrap).save();
+      await html2pdf().set({margin:6, filename:`${i.invoiceNo || 'CPR'}.pdf`, html2canvas:{scale:2, scrollX:0, scrollY:0}, jsPDF:{unit:'mm', format:'a4', orientation:'landscape'}, pagebreak:{mode:['css','legacy'], avoid:'tr'}}).from(wrap).save();
       wrap.remove();
     }catch(err){ toast('PDF could not be created — check your internet.'); }
     finally{ busy(btn, false, label); }
