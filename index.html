@@ -913,6 +913,20 @@
 .rt-transit{display:inline-block;padding:2px 9px;border-radius:20px;background:#fff4d6;color:#8a5a00;font-weight:700;font-size:13px;white-space:nowrap}
 .ol-stat-at{display:block;margin-top:4px;font-size:11px;color:#6b7a99;white-space:nowrap}
 </style>
+<!-- Meta Pixel -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '3016620438704407');
+fbq('track', 'PageView');
+function tclPixel(ev, data){ try{ if(window.fbq) data ? fbq('track', ev, data) : fbq('track', ev); }catch(e){} }
+</script>
+<noscript><img height="1" width="1" style="display:none" alt=""
+src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></noscript>
+<!-- End Meta Pixel -->
 </head>
 <body>
 <!-- ======================= PUBLIC WEBSITE ======================= -->
@@ -1378,6 +1392,7 @@
   document.querySelectorAll('.js-email').forEach(el=>el.textContent=CONTACT.email);
   document.querySelectorAll('.js-address').forEach(el=>el.textContent=CONTACT.address);
   document.querySelectorAll('.js-mail').forEach(a=>a.href='mailto:'+CONTACT.email);
+  document.querySelectorAll('.js-wa').forEach(a=>a.addEventListener('click',()=>tclPixel('Contact')));
   document.querySelectorAll('.js-wa').forEach(a=>a.href=waLink('Assalam o Alaikum Trust Courier, mujhe aap ki services ke baare mein maloomat chahiye.'));
   document.getElementById('wYear').textContent = new Date().getFullYear();
 
@@ -1400,6 +1415,7 @@
       if(v('mMsg')) lines.push('Message: '+v('mMsg'));
       window.open(waLink(lines.join('\n')),'_blank','noopener');
       e.target.reset();
+      tclPixel('Lead');
       toast('Shukriya! WhatsApp par apni details bhej dein.');
       return;
     }
@@ -1411,6 +1427,7 @@
         bankName:v('mBank'), accountTitle:v('mAccTitle'), accountNumber:v('mAccNum')});
       if(!r.ok){ toast(SIGNUP_ERRORS[r.error] || 'Account nahi ban saka. Dobara try karein.'); return; }
       e.target.reset();
+      tclPixel('CompleteRegistration');
       toast('Shukriya! Aapka account review ho raha hai. Approve hote hi aap Login kar sakenge.');
     }catch(err){
       toast('Please check your internet connection and try again.');
@@ -3577,7 +3594,7 @@ const PUBLIC_ROUTES = { '': 'w-home', home: 'w-home', track: 'w-track', services
 function setUrl(path){
   curPath = path;
   if(routeLock) return;
-  try{ if(location.pathname !== path) history.pushState({}, '', path); }catch(e){}
+  try{ if(location.pathname !== path){ history.pushState({}, '', path); if(!path.toLowerCase().startsWith('/admin')) tclPixel('PageView'); } }catch(e){}
 }
 function clientPagePath(page){ return '/' + (page === 'dashboard' ? 'dashboard' : routeSlug(page)); }
 function clientPageFor(s){
