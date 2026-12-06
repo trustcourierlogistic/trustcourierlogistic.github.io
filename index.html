@@ -928,6 +928,12 @@
     #app *, #admin *{animation:none!important;transition:none!important}
   }
 .rt-transit{display:inline-block;padding:2px 9px;border-radius:20px;background:#fff4d6;color:#8a5a00;font-weight:700;font-size:13px;white-space:nowrap}
+.rq-cell{position:relative;width:44px}
+.rq-dots{border:1px solid #d9deea;background:#fff;border-radius:8px;width:32px;height:32px;font-size:18px;font-weight:800;color:#0d2b6b;cursor:pointer;line-height:1}
+.rq-dots:hover{background:#fff8e6;border-color:#d4a017}
+.rq-menu{position:fixed;z-index:90;background:#fff;border-radius:12px;box-shadow:0 16px 40px rgba(13,43,107,.2);border-top:3px solid #d4a017;padding:6px;min-width:210px}
+.rq-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:8px;font-weight:700;color:#0d2b6b;cursor:pointer;font-size:14px;font-family:inherit}
+.rq-menu button:hover{background:#f3f5fa}
 .ol-stat-at{display:block;margin-top:4px;font-size:11px;color:#6b7a99;white-space:nowrap}
 </style>
 <!-- Meta Pixel -->
@@ -1812,7 +1818,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
   const section = {
     'Create Order':'Cash on Delivery','Cancel Order':'Cash on Delivery','Order Logs':'Cash on Delivery','Airway Bills':'Cash on Delivery','Generate Load Sheet':'Cash on Delivery',
     'Again Airway Bill':'Cash on Delivery','Un-Dispatched Orders':'Cash on Delivery',
-    'Total Orders':'Dashboard','Delivered Orders':'Dashboard','Returned Orders':'Dashboard','In Transit Orders':'Dashboard','Payment Pending Orders':'Dashboard','Payment Settled Orders':'Dashboard',
+    'Total Orders':'Dashboard','Delivered Orders':'Dashboard','Returned Orders':'Dashboard','In Transit Orders':'Dashboard','Delivery Failed Orders':'Dashboard','Payment Pending Orders':'Dashboard','Payment Settled Orders':'Dashboard',
     'Load Sheet Logs':'Cash on Delivery','Cash Payment Receipts (CPR)':'Cash on Delivery','New Packaging Request':'Cash on Delivery','Packaging Logs':'Cash on Delivery',
     'Finance Report':'Cash on Delivery','Shopify Orders':'Setting',
     'Re-attempt Order':'Requests','Request for Return':'Requests','Request Logs':'Requests',
@@ -1890,6 +1896,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     'In Transit Orders': () => DASH_PAGE(),
     'Payment Pending Orders': () => DASH_PAGE(),
     'Payment Settled Orders': () => DASH_PAGE(),
+    'Delivery Failed Orders': () => DASH_PAGE(),
     'Generate Load Sheet': () => `<div class="card"><p class="pg-note">Select a courier — all its booked orders are selected (you can untick any). Then click Generate; these orders leave the Airway Bills list.</p>
       <div class="ol-filter"><div class="co-field"><label>Courier</label><select class="input" id="lsCourier"><option value="">— Courier chunein —</option><option>PostEx</option><option>CityLine</option></select></div><div class="co-field"><label>&nbsp;</label><small class="co-hint" id="lsCount"></small></div></div><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
       <div style="text-align:right;margin-top:16px"><button class="btn btn-gold" id="pgLoad">Generate Load Sheet</button></div></div>`,
@@ -1946,9 +1953,9 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     'Courier Delivery Check': () => RATIO_PAGE(false),
     'Cities Delivery Check': () => RATIO_PAGE(true, 'Shehar dhoondein'),
     'Product Delivery Check': () => RATIO_PAGE(true, 'Product dhoondein'),
-    'Re-attempt Order': () => SOON('Re-attempt requests for parcels will be handled here.'),
-    'Request for Return': () => SOON('Return requests for parcels will be handled here.'),
-    'Request Logs': () => `<div class="card"><div class="empty"><h3>No requests yet</h3><p>Every re-attempt and return request will be listed here.</p></div></div>`
+    'Re-attempt Order': () => REQ_PAGE(),
+    'Request for Return': () => REQ_PAGE(),
+    'Request Logs': () => REQ_PAGE()
   };
   const SOON = text => `<div class="card"><div class="empty"><h3>Coming soon</h3><p>${text}</p></div></div>`;
 
@@ -1966,6 +1973,10 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     'In Transit Orders': () => loadDashList('In Transit Orders'),
     'Payment Pending Orders': () => loadDashList('Payment Pending Orders'),
     'Payment Settled Orders': () => loadDashList('Payment Settled Orders'),
+    'Delivery Failed Orders': () => loadDashList('Delivery Failed Orders'),
+    'Re-attempt Order': () => loadRequests('Re-attempt'),
+    'Request for Return': () => loadRequests('Return'),
+    'Request Logs': () => loadRequests(''),
     'Generate Load Sheet': () => loadOrdersPage('loadsheet'),
     'Load Sheet Logs': () => loadLoadSheetLogs(),
     'Cash Payment Receipts (CPR)': () => loadCprPage(),
@@ -3562,6 +3573,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     'In Transit Orders': {period: 1, f: o => !!String(o.tracking || '').trim() && !dDelivered(o.status) && !dReturned(o.status)
       && !/^(un-?booked|booked|cancelled)$/i.test(String(o.status).trim()) && !/\b(rto|return|returned|returning|cancel|cancelled|canceled)\b/i.test(String(o.status))},
     'Payment Pending Orders': {money: 1, f: o => (dDelivered(o.status) || dReturned(o.status)) && o.payment !== 'Settled'},
+    'Delivery Failed Orders': {act: 1, f: o => !!o.failed},
     'Payment Settled Orders': {money: 1, f: o => (dDelivered(o.status) || dReturned(o.status)) && o.payment === 'Settled'}
   };
   async function loadDashList(page){
@@ -3575,12 +3587,69 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     const multi = new Set(DASH.rows.map(o => o.brand)).size > 1;
     const tot = k => Math.round(list.reduce((t, o) => t + (Number(o[k]) || 0), 0) * 100) / 100;
     box.innerHTML = list.length ? `<p class="pg-note">${list.length} orders${cfg.period ? ' · ' + (d ? 'Last ' + d + ' days' : 'All time') : ''} · COD: <b>${rs(tot('cod'))}</b>${cfg.money ? ' · Net: <b>' + rs(tot('net')) + '</b>' : ''}</p>
-      <table class="adm-table"><thead><tr><th>Date</th><th>Order Ref</th><th>Tracking</th><th>Customer</th><th>City</th><th>Status</th><th class="num">COD</th>${cfg.money ? '<th class="num">Net</th><th>Payment</th>' : ''}</tr></thead><tbody>
+      <table class="adm-table"><thead><tr><th>Date</th><th>Order Ref</th><th>Tracking</th><th>Customer</th><th>City</th><th>Status</th><th class="num">COD</th>${cfg.money ? '<th class="num">Net</th><th>Payment</th>' : ''}${cfg.act ? '<th></th>' : ''}</tr></thead><tbody>
       ${list.map(o => `<tr data-q="${esc([o.ref, o.tracking, o.customer, o.city, o.brand].join(' ').toLowerCase())}"><td>${esc(o.date)}</td><td><b>${esc(o.ref)}</b>${multi ? `<br><small class="brand-tag">${esc(o.brand)}</small>` : ''}</td><td>${esc(o.tracking) || '—'}</td>
-        <td>${esc(o.customer)}</td><td>${esc(o.city)}</td><td>${statusPill(o.status)}${o.statusAt ? `<small class="ol-stat-at">Last update: ${esc(o.statusAt)}</small>` : ''}</td><td class="num">${rs(o.cod)}</td>${cfg.money ? `<td class="num">${rs(o.net)}</td><td>${esc(o.payment) || 'Pending'}</td>` : ''}</tr>`).join('')}</tbody></table>`
+        <td>${esc(o.customer)}</td><td>${esc(o.city)}</td><td>${statusPill(o.status)}${o.statusAt ? `<small class="ol-stat-at">Last update: ${esc(o.statusAt)}</small>` : ''}</td><td class="num">${rs(o.cod)}</td>${cfg.money ? `<td class="num">${rs(o.net)}</td><td>${esc(o.payment) || 'Pending'}</td>` : ''}${cfg.act ? `<td class="rq-cell"><button class="rq-dots" type="button" aria-label="Request options" data-tn="${esc(o.tracking)}">⋮</button></td>` : ''}</tr>`).join('')}</tbody></table>`
       : '<p class="adm-empty">No orders in this card.</p>';
     const search = document.getElementById('pgSearch');
     search.oninput = () => { const q = search.value.trim().toLowerCase(); box.querySelectorAll('tbody tr').forEach(tr => tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'); };
+    if(cfg.act) box.querySelectorAll('.rq-dots').forEach(b => b.onclick = e => { e.stopPropagation(); requestMenu(b, page); });
+  }
+  // ⋮ on a delivery-failed parcel: Request for Re-attempt / Request for Return → it leaves this list and goes to staff Requests
+  function requestMenu(btn, page){
+    document.querySelectorAll('.rq-menu').forEach(m => m.remove());
+    const m = document.createElement('div');
+    m.className = 'rq-menu';
+    m.innerHTML = '<button type="button" data-t="reattempt">🔁 Request for Re-attempt</button><button type="button" data-t="return">↩️ Request for Return</button>';
+    document.body.appendChild(m);
+    const rc = btn.getBoundingClientRect();
+    m.style.top = Math.min(rc.bottom + 6, innerHeight - 110) + 'px'; m.style.left = Math.max(8, rc.right - 220) + 'px';
+    const close = ev => { if(!m.contains(ev.target)){ m.remove(); document.removeEventListener('click', close); } };
+    setTimeout(() => document.addEventListener('click', close));
+    m.querySelectorAll('button').forEach(x => x.onclick = async () => {
+      const tn = btn.dataset.tn, type = x.dataset.t;
+      m.querySelectorAll('button').forEach(y => y.disabled = true); x.textContent = 'Sending…';
+      try{
+        const r = await authApi(IS_STAFF ? 'staff_request_delivery' : 'client_request_delivery', {tracking: tn, type});
+        if(r.ok){
+          (DASH ? DASH.rows : []).forEach(o => { if(String(o.tracking).trim() === tn){ o.failed = false; o.requested = r.type; } });
+          toast(r.type === 'Return' ? 'Return request sent.' : 'Re-attempt request sent.');
+          m.remove(); loadDashList(page);
+        } else {
+          toast(({already_requested: 'A request for this parcel was already sent.', not_failed: 'This parcel is no longer in delivery failed.', not_found: 'Parcel not found.'})[r.error] || 'Request could not be sent.');
+          m.remove();
+        }
+      }catch(err){ toast('Please check your internet connection.'); m.remove(); }
+    });
+  }
+  /* ---------- staff: Re-attempt Order / Request for Return / Request Logs ---------- */
+  const REQ_PAGE = () => `<div class="card"><div class="ol-filter"><div class="co-field"><label>Search</label><input class="input" id="pgSearch" placeholder="Tracking / Order Ref / Customer / City"></div>
+    <div class="co-field"><label>Status</label><select class="input" id="rqStatus"><option value="">All</option><option selected>Pending</option><option>Done</option></select></div></div>
+    <div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`;
+  async function loadRequests(type){
+    const box = document.getElementById('pgList'), page = curPage;
+    const r = await authApi('staff_requests', staffQ());
+    if(!document.getElementById('pgList') || curPage !== page) return;
+    if(!r.ok){ box.innerHTML = '<p class="adm-empty">Requests could not be loaded.</p>'; return; }
+    const st = document.getElementById('rqStatus'), search = document.getElementById('pgSearch');
+    if(!type) st.value = '';
+    const draw = () => {
+      const q = search.value.trim().toLowerCase();
+      const list = r.requests.filter(x => (!type || x.type === type) && (!st.value || x.status === st.value)
+        && (!q || [x.tracking, x.ref, x.customer, x.city, x.client].join(' ').toLowerCase().includes(q)));
+      box.innerHTML = list.length ? `<p class="pg-note">${list.length} request(s)</p><table class="adm-table"><thead><tr><th>Requested</th><th>Account</th><th>Order Ref</th><th>Tracking</th><th>Courier</th><th>Customer</th><th>City</th><th class="num">COD</th><th>Courier Status</th>${type ? '' : '<th>Type</th>'}<th>Status</th></tr></thead><tbody>
+        ${list.map(x => `<tr><td>${esc(x.at)}<br><small>by ${esc(x.by)}</small></td><td><small class="brand-tag">${esc(x.client)}</small></td><td><b>${esc(x.ref)}</b></td><td>${esc(x.tracking)}</td><td>${esc(x.courier)}</td>
+          <td>${esc(x.customer)}<br><small>${esc(x.phone)}</small></td><td>${esc(x.city)}</td><td class="num">${rs(x.cod)}</td><td>${statusPill(x.courierStatus)}</td>${type ? '' : `<td><b>${esc(x.type)}</b></td>`}
+          <td>${x.status === 'Pending' ? `<button class="btn btn-gold adm-mini" data-done="${esc(x.id)}">Mark Done</button>` : `<span class="pill-s ok">Done</span>${x.doneAt ? `<br><small>${esc(x.doneAt)}</small>` : ''}`}</td></tr>`).join('')}</tbody></table>`
+        : '<p class="adm-empty">No requests.</p>';
+      box.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => {
+        b.disabled = true; b.textContent = '…';
+        const x = await authApi('staff_request_done', {id: b.dataset.done});
+        if(x.ok){ const q = r.requests.find(y => y.id === b.dataset.done); if(q){ q.status = 'Done'; q.doneAt = 'just now'; } toast('Marked as done.'); draw(); }
+        else { toast('Could not update.'); b.disabled = false; b.textContent = 'Mark Done'; }
+      });
+    };
+    st.onchange = draw; search.oninput = draw; draw();
   }
   async function loadClientDashboard(refresh){
     const info = document.getElementById('cdInfo'), stats = document.getElementById('cdStats'), ratio = document.getElementById('cdRatio');
@@ -3602,7 +3671,8 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       const stat = (label, value, cls, note, go) => { if(go && go !== 'Un-Dispatched Orders' && !DASH) go = ''; return `<div class="adm-stat ${cls||''}${go ? ' cd-link' : ''}"${go ? ` data-go="${go}" role="button" tabindex="0"` : ''}><small>${esc(label)}</small><b>${value}</b>${note ? `<em>${esc(note)}</em>` : ''}</div>`; };
       const period = days ? `Last ${days} days` : 'All time';
       stats.innerHTML = stat('Total Orders', s.total, '', period, 'Total Orders') + stat('Delivered', s.delivered, 'green', period, 'Delivered Orders') + stat('Returned', s.returned, 'red', period, 'Returned Orders')
-        + stat('In Transit', s.inTransit, 'gold', 'Orders on the way', 'In Transit Orders') + stat('Un-Dispatched', o.undispatched, 'red', 'Booked, awaiting courier pickup', 'Un-Dispatched Orders')
+        + stat('In Transit', s.inTransit, 'gold', 'Orders on the way', 'In Transit Orders')
+        + (r.failed != null ? stat('Requests', r.failed, 'red', 'Delivery failed — request re-attempt or return', 'Delivery Failed Orders') : '') + stat('Un-Dispatched', o.undispatched, 'red', 'Booked, awaiting courier pickup', 'Un-Dispatched Orders')
         + stat('Payment Pending', rs(s.pending), 'red', s.pendingOrders != null ? `Due from TCL · ${s.pendingOrders} orders${s.pendingInvoiced ? ` · Invoiced: ${rs(s.pendingInvoiced)}` : ''}` : 'Due from TCL', 'Payment Pending Orders') + stat('Payment Settled', rs(s.settled), 'green', 'Received', 'Payment Settled Orders');
       // whole-account delivery ratio of finished parcels only (delivered + returned); in-process parcels are shown but not in the %
       const done = o.delivered + o.returned;
