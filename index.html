@@ -697,6 +697,10 @@
   #app[data-role="Staff"] .no-staff{display:none!important}
   .staff-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid #e3e7f1;border-radius:14px;padding:12px 14px;margin:0 0 16px}
   .staff-bar b{color:var(--navy);margin-right:6px}
+  .acct-sel{display:flex;align-items:center;gap:6px;background:#f3f5fa;border:1px solid #d9deea;border-radius:12px;padding:4px 6px 4px 12px;font-size:12px;font-weight:700;color:#6b7a99}
+  .acct-sel.hidden{display:none}
+  .acct-sel select{border:0;background:#fff;border-radius:8px;padding:7px 8px;font-weight:700;color:#0d2b6b;font-size:13px;max-width:190px;cursor:pointer}
+  @media (max-width:640px){ .acct-sel span{display:none} .acct-sel select{max-width:130px} }
   .sb-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #d9deea;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;background:#f6f8fc}
   .sb-chip:has(input:checked){background:#fff8e6;border-color:#d4a017;color:#0d2b6b}
   .sb-all{background:#0d2b6b;color:#fff;border-color:#0d2b6b}
@@ -1307,6 +1311,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       </nav>
 
       <div class="nav-tools">
+        <label class="acct-sel hidden" id="acctSelBox"><span>Account</span><select id="acctSel" aria-label="Account"></select></label>
         <form class="track" onsubmit="trackOrder(event)">
           <input id="trackInput" placeholder="Tracking Number">
           <button class="icon-btn" type="submit" title="Track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
@@ -1493,6 +1498,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     document.getElementById('app').classList.remove('hidden');
     IS_STAFF = false; STAFF_BRANDS = []; dropOrders(); DASH = null;
     document.getElementById('staffBar').classList.add('hidden');
+    document.getElementById('acctSelBox').classList.add('hidden');
     go(want && user.role !== 'Staff' ? want : 'dashboard');
     // orders are fetched alongside the dashboard, so the first list page opens without waiting
     if(user.role === 'Staff') startStaff().then(() => { loadClientDashboard(); getOrders().catch(() => {}); if(want) go(want); });
@@ -1755,22 +1761,21 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     if(!staffSel.length) staffSel = STAFF_BRANDS.map(b => b.id);
     renderStaffBar();
   }
+  // staff: one account (brand) at a time, or All Accounts — every page shows only the chosen account's data
   function renderStaffBar(){
-    const bar = document.getElementById('staffBar');
-    bar.classList.remove('hidden');
-    bar.innerHTML = `<b>Brands</b><label class="sb-chip sb-all"><input type="checkbox" id="sbAll" ${staffSel.length === STAFF_BRANDS.length ? 'checked' : ''}> Sab (${STAFF_BRANDS.length})</label>`
-      + STAFF_BRANDS.map(b => `<label class="sb-chip"><input type="checkbox" class="sbOne" value="${esc(b.id)}" ${staffSel.includes(b.id) ? 'checked' : ''}> ${esc(b.brand)}</label>`).join('');
-    const apply = () => {
+    document.getElementById('staffBar').classList.add('hidden');
+    const box = document.getElementById('acctSelBox'), sel = document.getElementById('acctSel');
+    box.classList.remove('hidden');
+    const one = staffSel.length === 1 ? staffSel[0] : '';
+    sel.innerHTML = `<option value="">All Accounts (${STAFF_BRANDS.length})</option>`
+      + STAFF_BRANDS.map(b => `<option value="${esc(b.id)}" ${b.id === one ? 'selected' : ''}>${esc(b.brand)}</option>`).join('');
+    sel.onchange = () => {
+      staffSel = sel.value ? [sel.value] : STAFF_BRANDS.map(b => b.id);
       try{ localStorage.setItem('tclStaffBrands', JSON.stringify(staffSel)); }catch(e){}
-      renderStaffBar(); DASH = null;
+      DASH = null; dropOrders();
+      toast(sel.value ? 'Showing ' + sel.options[sel.selectedIndex].text + ' only.' : 'Showing all accounts.');
       if(curPage === 'dashboard') loadClientDashboard(); else go(curPage);
     };
-    document.getElementById('sbAll').onchange = e => { staffSel = e.target.checked ? STAFF_BRANDS.map(b => b.id) : STAFF_BRANDS.slice(0, 1).map(b => b.id); apply(); };
-    bar.querySelectorAll('.sbOne').forEach(c => c.onchange = () => {
-      const picked = [...bar.querySelectorAll('.sbOne:checked')].map(x => x.value);
-      if(!picked.length){ c.checked = true; toast('Select at least one brand.'); return; }
-      staffSel = picked; apply();
-    });
   }
 
   /* ---------- router ---------- */
@@ -3554,7 +3559,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       const c = r.client, s = r.summary, o = r.overall;
       DASH = r.rows ? {rows: r.rows, days} : null;
       const row = (k, v) => `<div><small>${esc(k)}</small><b>${esc(v) || '—'}</b></div>`;
-      info.innerHTML = IS_STAFF ? `<div class="cd-grid">${row('Office login', staffSel.length + ' brands chune hue')}${row('Brands', STAFF_BRANDS.filter(b => staffSel.includes(b.id)).map(b => b.brand).join(', '))}</div>`
+      info.innerHTML = IS_STAFF ? `<div class="cd-grid">${row('Office login', (staffSel.length === STAFF_BRANDS.length ? 'All accounts' : staffSel.length + ' account(s) selected'))}${row('Brands', STAFF_BRANDS.filter(b => staffSel.includes(b.id)).map(b => b.brand).join(', '))}</div>`
         : `<div class="cd-grid">${row('Client', c.brand || c.name)}${row('Client ID', c.id)}${row('Phone', c.phone)}${row('Email', c.email)}
         ${row('Bank', c.bankName)}${row('Account Title', c.accountTitle)}${row('Account / IBAN', c.accountNumber)}</div>`;
       if(refresh === true) dropOrders();
