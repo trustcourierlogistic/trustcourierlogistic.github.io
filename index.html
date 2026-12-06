@@ -3628,7 +3628,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     <div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`;
   async function loadRequests(type){
     const box = document.getElementById('pgList'), page = curPage;
-    const r = await authApi('staff_requests', {});   // every account, so requests of unticked accounts can be pointed out
+    const r = await authApi('staff_requests', {});   // requests of every account, whatever is ticked in Account (owner's choice)
     if(!document.getElementById('pgList') || curPage !== page) return;
     if(!r.ok){ box.innerHTML = '<p class="adm-empty">Requests could not be loaded.</p>'; return; }
     const st = document.getElementById('rqStatus'), search = document.getElementById('pgSearch');
@@ -3636,11 +3636,9 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     const draw = () => {
       const q = search.value.trim().toLowerCase();
       const match = x => (!type || x.type === type) && (!st.value || x.status === st.value);
-      const hidden = r.requests.filter(x => match(x) && !staffSel.includes(x.clientId));
-      const note = hidden.length ? `<p class="pg-note" style="color:#b45309">⚠️ ${hidden.length} more request(s) in accounts not ticked: <b>${esc([...new Set(hidden.map(x => x.client))].join(', '))}</b> — tick them in Account (top) to see.</p>` : '';
-      const list = r.requests.filter(x => match(x) && staffSel.includes(x.clientId)
+      const list = r.requests.filter(x => match(x)
         && (!q || [x.tracking, x.ref, x.customer, x.city, x.client].join(' ').toLowerCase().includes(q)));
-      box.innerHTML = note + (list.length ? `<p class="pg-note">${list.length} request(s)</p><table class="adm-table"><thead><tr><th>Requested</th><th>Account</th><th>Order Ref</th><th>Tracking</th><th>Courier</th><th>Customer</th><th>City</th><th class="num">COD</th><th>Courier Status</th>${type ? '' : '<th>Type</th>'}<th>Status</th></tr></thead><tbody>
+      box.innerHTML = (list.length ? `<p class="pg-note">${list.length} request(s)</p><table class="adm-table"><thead><tr><th>Requested</th><th>Account</th><th>Order Ref</th><th>Tracking</th><th>Courier</th><th>Customer</th><th>City</th><th class="num">COD</th><th>Courier Status</th>${type ? '' : '<th>Type</th>'}<th>Status</th></tr></thead><tbody>
         ${list.map(x => `<tr><td>${esc(x.at)}<br><small>by ${esc(x.by)}</small></td><td><small class="brand-tag">${esc(x.client)}</small></td><td><b>${esc(x.ref)}</b></td><td>${esc(x.tracking)}</td><td>${esc(x.courier)}</td>
           <td>${esc(x.customer)}<br><small>${esc(x.phone)}</small></td><td>${esc(x.city)}</td><td class="num">${rs(x.cod)}</td><td>${statusPill(x.courierStatus)}</td>${type ? '' : `<td><b>${esc(x.type)}</b></td>`}
           <td>${x.status === 'Pending' ? `<button class="btn btn-gold adm-mini" data-done="${esc(x.id)}">Mark Done</button>` : `<span class="pill-s ok">Done</span>${x.doneAt ? `<br><small>${esc(x.doneAt)}</small>` : ''}`}</td></tr>`).join('')}</tbody></table>`
