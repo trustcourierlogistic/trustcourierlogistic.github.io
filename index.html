@@ -2157,10 +2157,60 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
   }
   function busy(btn, on, text){ if(!btn) return; btn.disabled = on; if(text) btn.textContent = text; }
 
+  /* ---------- dashboard money cards: All Time, Today, Yesterday, Last 7 Days, This Month or a custom From–To range ---------- */
+  const ADM_PERIOD = {preset: 'all', from: '', to: ''};
+  const perAddDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const PER_PRESETS = {
+    all: () => ['', ''],
+    today: () => [today(), today()],
+    yesterday: () => { const y = perAddDays(today(), -1); return [y, y]; },
+    week: () => [perAddDays(today(), -6), today()],
+    month: () => [today().slice(0, 8) + '01', today()]
+  };
+  const PER_LABEL = {all: 'All Time', today: 'Today', yesterday: 'Yesterday', week: 'Last 7 Days', month: 'This Month'};
+  function admPeriodArgs(){
+    const r = ADM_PERIOD.preset ? PER_PRESETS[ADM_PERIOD.preset]() : [ADM_PERIOD.from, ADM_PERIOD.to];
+    return r[0] ? {from: r[0], to: r[1] || r[0]} : {};
+  }
+  function admPeriodText(){
+    if(ADM_PERIOD.preset) return PER_LABEL[ADM_PERIOD.preset];
+    const a = admPeriodArgs(), dmy = d => d.split('-').reverse().join('-');
+    return a.from === a.to ? dmy(a.from) : dmy(a.from) + ' → ' + dmy(a.to);
+  }
+  function admStatsHtml(d, stat, signed){
+    const s = d.stats, per = !!d.period, p = admPeriodText();
+    return [
+      stat('Total Clients', s.totalClients, '', s.pendingClients ? s.pendingClients + ' awaiting approval' : 'Active clients'),
+      stat('Expense', rs(s.expense), 'red', per ? p : 'All time'),
+      stat('Courier Payment Received', rs(s.courierReceived), 'green', per ? p + ' · courier invoices' : 'Uploaded courier invoices'),
+      stat('Payment Settled', rs(s.settled), 'gold', per ? p + ' · paid to clients' : 'Paid to clients so far'),
+      stat('Unsettled Payment', rs(s.unsettled), 'red', per ? p + ' · balance due to clients' : 'Balance due to all clients'),
+      stat('Remaining Amount', signed(s.remaining), 'gold', 'Received − Expense − Settled'),
+      stat('Profit / Loss', signed(s.profitLoss), 'green', 'Formula pending')
+    ].join('');
+  }
+  function admPeriodBar(box, reload){
+    const a0 = admPeriodArgs();
+    box.innerHTML = Object.keys(PER_PRESETS).map(k => `<button class="day-chip${k === ADM_PERIOD.preset ? ' on' : ''}" type="button" data-p="${k}">${PER_LABEL[k]}</button>`).join('') +
+      `<span class="day-range"><input type="date" class="input day-from" aria-label="From date" value="${a0.from || ''}"><span>to</span><input type="date" class="input day-to" aria-label="To date" value="${a0.to || ''}"></span>`;
+    const from = box.querySelector('.day-from'), to = box.querySelector('.day-to'), chips = [...box.querySelectorAll('.day-chip')];
+    const mark = () => chips.forEach(c => c.classList.toggle('on', c.dataset.p === ADM_PERIOD.preset));
+    chips.forEach(c => c.onclick = () => {
+      ADM_PERIOD.preset = c.dataset.p; const r = PER_PRESETS[c.dataset.p](); from.value = r[0]; to.value = r[1]; mark(); reload();
+    });
+    from.onchange = to.onchange = () => {
+      if(!from.value && !to.value) return;
+      let a = from.value || to.value, b = to.value || a;
+      if(a > b){ const t = a; a = b; b = t; }
+      from.value = a; to.value = b;
+      Object.assign(ADM_PERIOD, {preset: '', from: a, to: b}); mark(); reload();
+    };
+  }
+
   const ADMIN_VIEWS = {
     /* ---------- Dashboard ---------- */
     async dashboard(main, refresh){
-      const r = await authApi('admin_dashboard', refresh ? {refresh:true} : {});
+      const r = await authApi('admin_dashboard', Object.assign(refresh ? {refresh:true} : {}, admPeriodArgs()));
       if(!r.ok) throw new Error(r.error);
       const d = r, s = d.stats;
       const stat = (label, value, cls, note) => `<div class="adm-stat ${cls||''}"><small>${esc(label)}</small><b>${value}</b>${note ? `<em>${esc(note)}</em>` : ''}</div>`;
@@ -2176,21 +2226,20 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
           <div><h3>Generate Invoice</h3><p class="adm-sub" style="margin:0">Upload the courier invoice in Invoice Distribute, then click Generate Invoice — each client gets their own invoice (CPR) in their portal.</p></div>
           <button class="btn btn-gold" id="genInv">⚡ Invoice Distribute</button>
         </div>
-        <div class="adm-stats">
-          ${stat('Total Clients', s.totalClients, '', s.pendingClients ? s.pendingClients + ' approval ke intezar me' : 'Active clients')}
-          ${stat('Expense', rs(s.expense), 'red')}
-          ${stat('Courier Payment Received', rs(s.courierReceived), 'green', 'Uploaded courier invoices')}
-          ${stat('Payment Settled', rs(s.settled), 'gold', 'Paid to clients so far')}
-          ${stat('Unsettled Payment', rs(s.unsettled), 'red', 'Balance due to all clients')}
-          ${stat('Remaining Amount', signed(s.remaining), 'gold', 'Received − Expense − Settled')}
-          ${stat('Profit / Loss', signed(s.profitLoss), 'green', 'Formula aap batayenge')}
-        </div>
+        <div class="adm-card adm-period"><div class="day-head" style="margin:0"><h3 class="co-title">💰 Business Summary</h3><div class="day-tools" id="admPer"></div></div></div>
+        <div class="adm-stats" id="admStats">${admStatsHtml(d, stat, signed)}</div>
         <div class="adm-card" id="admDay"></div>
         <div class="adm-card"><h3>Recent Invoices</h3><div class="adm-table-wrap">
           ${table(['Invoice', 'Client', 'Courier', 'Date', {t:'Amount', num:1}, 'Status'],
             d.recentInvoices.map(i => `<tr><td>${esc(i['Invoice No'] || i.ID)}</td><td>${esc(i.Client)}</td><td>${esc(i.Courier)}</td><td>${esc(i['Invoice Date'])}</td><td class="num">${rs(i.Amount)}</td><td>${statusPill(i.Status)}</td></tr>`),
             'No client invoices yet.')}
         </div></div>`;
+      admPeriodBar(document.getElementById('admPer'), async () => {
+        const box = document.getElementById('admStats'); box.style.opacity = '.5';
+        try{ const x = await authApi('admin_dashboard', admPeriodArgs()); if(x.ok) box.innerHTML = admStatsHtml(x, stat, signed); else toast('Data could not be loaded.'); }
+        catch(e){ toast('Please check your internet connection.'); }
+        finally{ box.style.opacity = ''; }
+      });
       dayBox(document.getElementById('admDay'), async (from, to) => { const x = await authApi('admin_day_orders', {from, to, date: from}); return x.ok ? x.orders : null; });
       // Refresh also pulls the latest PostEx statuses/weights into every client's orders
       document.getElementById('admRefresh').onclick = async e => {
