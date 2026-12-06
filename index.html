@@ -695,6 +695,7 @@
   .cd-bar .ok,.cd-legend .ok{background:var(--green)} .cd-bar .bad,.cd-legend .bad{background:var(--red)} .cd-bar .mid,.cd-legend .mid{background:var(--gold)}
   .rt-bar{height:10px;margin-bottom:4px}
   #app[data-role="Staff"] .no-staff{display:none!important}
+  #app:not([data-role="Staff"]) .staff-only{display:none!important}
   .staff-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid #e3e7f1;border-radius:14px;padding:12px 14px;margin:0 0 16px}
   .staff-bar b{color:var(--navy);margin-right:6px}
   .acct-sel{display:flex;align-items:center;gap:6px;background:#f3f5fa;border:1px solid #d9deea;border-radius:12px;padding:4px 6px 4px 12px;font-size:12px;font-weight:700;color:#6b7a99}
@@ -1286,6 +1287,19 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
           </div>
         </div>
 
+        <div class="menu-item staff-only">
+          <button class="menu-link" onclick="toggleMenu(this)">Requests <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="mega">
+            <div class="mega-intro"><h4>Requests</h4><p>Re-attempt and return requests for parcels.</p></div>
+            <div class="mega-col">
+              <h5>Requests</h5>
+              <a href="#" data-go="Re-attempt Order">Re-attempt Order</a>
+              <a href="#" data-go="Request for Return">Request for Return</a>
+              <a href="#" data-go="Request Logs">Request Logs</a>
+            </div>
+          </div>
+        </div>
+
         <div class="menu-item no-staff">
           <button class="menu-link" onclick="toggleMenu(this)">Delivery Ratio <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="mega">
@@ -1801,6 +1815,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     'Total Orders':'Dashboard','Delivered Orders':'Dashboard','Returned Orders':'Dashboard','In Transit Orders':'Dashboard','Payment Pending Orders':'Dashboard','Payment Settled Orders':'Dashboard',
     'Load Sheet Logs':'Cash on Delivery','Cash Payment Receipts (CPR)':'Cash on Delivery','New Packaging Request':'Cash on Delivery','Packaging Logs':'Cash on Delivery',
     'Finance Report':'Cash on Delivery','Shopify Orders':'Setting',
+    'Re-attempt Order':'Requests','Request for Return':'Requests','Request Logs':'Requests',
     'Courier Delivery Check':'Delivery Ratio','Cities Delivery Check':'Delivery Ratio','Product Delivery Check':'Delivery Ratio'
   };
   function go(page){
@@ -1930,7 +1945,10 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       </div><div id="frStats" class="adm-stats"></div><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
     'Courier Delivery Check': () => RATIO_PAGE(false),
     'Cities Delivery Check': () => RATIO_PAGE(true, 'Shehar dhoondein'),
-    'Product Delivery Check': () => RATIO_PAGE(true, 'Product dhoondein')
+    'Product Delivery Check': () => RATIO_PAGE(true, 'Product dhoondein'),
+    'Re-attempt Order': () => SOON('Re-attempt requests for parcels will be handled here.'),
+    'Request for Return': () => SOON('Return requests for parcels will be handled here.'),
+    'Request Logs': () => `<div class="card"><div class="empty"><h3>No requests yet</h3><p>Every re-attempt and return request will be listed here.</p></div></div>`
   };
   const SOON = text => `<div class="card"><div class="empty"><h3>Coming soon</h3><p>${text}</p></div></div>`;
 
