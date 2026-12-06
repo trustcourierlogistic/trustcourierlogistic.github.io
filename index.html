@@ -699,8 +699,16 @@
   .staff-bar b{color:var(--navy);margin-right:6px}
   .acct-sel{display:flex;align-items:center;gap:6px;background:#f3f5fa;border:1px solid #d9deea;border-radius:12px;padding:4px 6px 4px 12px;font-size:12px;font-weight:700;color:#6b7a99}
   .acct-sel.hidden{display:none}
-  .acct-sel select{border:0;background:#fff;border-radius:8px;padding:7px 8px;font-weight:700;color:#0d2b6b;font-size:13px;max-width:190px;cursor:pointer}
-  @media (max-width:640px){ .acct-sel span{display:none} .acct-sel select{max-width:130px} }
+  .acct-sel{position:relative}
+  .acct-btn{border:0;background:#fff;border-radius:8px;padding:7px 10px;font-weight:700;color:#0d2b6b;font-size:13px;max-width:200px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit}
+  .acct-btn i{font-style:normal;margin-left:4px;color:#6b7a99}
+  .acct-dd{left:0;right:auto;top:44px;min-width:230px;max-height:70vh;overflow:auto;z-index:60}
+  .acct-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:14px;font-weight:600;color:#0d2b6b;cursor:pointer}
+  .acct-row:hover{background:#f3f5fa}
+  .acct-row input{width:16px;height:16px;accent-color:#d4a017}
+  .acct-all{border-bottom:1px solid #eef0f6;border-radius:8px 8px 0 0;margin-bottom:4px}
+  .acct-foot{display:flex;justify-content:flex-end;padding:8px 6px 2px;border-top:1px solid #eef0f6;margin-top:4px}
+  @media (max-width:640px){ .acct-sel span{display:none} .acct-btn{max-width:130px} .acct-dd{left:auto;right:0} }
   .sb-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #d9deea;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;background:#f6f8fc}
   .sb-chip:has(input:checked){background:#fff8e6;border-color:#d4a017;color:#0d2b6b}
   .sb-all{background:#0d2b6b;color:#fff;border-color:#0d2b6b}
@@ -1311,7 +1319,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       </nav>
 
       <div class="nav-tools">
-        <label class="acct-sel hidden" id="acctSelBox"><span>Account</span><select id="acctSel" aria-label="Account"></select></label>
+        <div class="acct-sel hidden" id="acctSelBox"><span>Account</span><button type="button" class="acct-btn" id="acctBtn" onclick="toggleDD('ddAcct',event)"></button><div class="dropdown acct-dd" id="ddAcct"></div></div>
         <form class="track" onsubmit="trackOrder(event)">
           <input id="trackInput" placeholder="Tracking Number">
           <button class="icon-btn" type="submit" title="Track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
@@ -1755,25 +1763,33 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     IS_STAFF = true;
     const r = await authApi('staff_brands');
     STAFF_BRANDS = r.ok ? r.brands : [];
-    let saved = [];
-    try{ saved = JSON.parse(localStorage.getItem('tclStaffBrands') || '"all"'); }catch(e){}
-    staffSel = Array.isArray(saved) && saved.length === 1 ? saved.filter(id => STAFF_BRANDS.some(b => b.id === id)) : [];   // one account, or All Accounts (new accounts included)
-    if(!staffSel.length) staffSel = STAFF_BRANDS.map(b => b.id);
+    let saved = null;
+    try{ saved = JSON.parse(localStorage.getItem('tclStaffBrands') || 'null'); }catch(e){}
+    // the ticked accounts stay as staff left them; an account added later stays unticked until staff ticks it
+    staffSel = Array.isArray(saved) ? saved.filter(id => STAFF_BRANDS.some(b => b.id === id)) : [];
+    if(!staffSel.length) staffSel = STAFF_BRANDS.map(b => b.id);   // first time: all
     renderStaffBar();
   }
-  // staff: one account (brand) at a time, or All Accounts — every page shows only the chosen account's data
+  // staff: tick the accounts (brands) to work on — every page, airway bill and load sheet uses only the ticked ones
   function renderStaffBar(){
     document.getElementById('staffBar').classList.add('hidden');
-    const box = document.getElementById('acctSelBox'), sel = document.getElementById('acctSel');
+    const box = document.getElementById('acctSelBox'), btn = document.getElementById('acctBtn'), dd = document.getElementById('ddAcct');
     box.classList.remove('hidden');
-    const one = staffSel.length === 1 ? staffSel[0] : '';
-    sel.innerHTML = `<option value="">All Accounts (${STAFF_BRANDS.length})</option>`
-      + STAFF_BRANDS.map(b => `<option value="${esc(b.id)}" ${b.id === one ? 'selected' : ''}>${esc(b.brand)}</option>`).join('');
-    sel.onchange = () => {
-      staffSel = sel.value ? [sel.value] : STAFF_BRANDS.map(b => b.id);
-      try{ localStorage.setItem('tclStaffBrands', JSON.stringify(sel.value ? [sel.value] : 'all')); }catch(e){}
-      DASH = null; dropOrders();
-      toast(sel.value ? 'Showing ' + sel.options[sel.selectedIndex].text + ' only.' : 'Showing all accounts.');
+    const names = STAFF_BRANDS.filter(b => staffSel.includes(b.id)).map(b => b.brand);
+    btn.innerHTML = esc(staffSel.length === STAFF_BRANDS.length ? `All Accounts (${STAFF_BRANDS.length})` : names.length === 1 ? names[0] : names.length + ' accounts') + ' <i>▾</i>';
+    dd.innerHTML = `<label class="acct-row acct-all"><input type="checkbox" id="acctAll" ${staffSel.length === STAFF_BRANDS.length ? 'checked' : ''}> All Accounts (${STAFF_BRANDS.length})</label>`
+      + STAFF_BRANDS.map(b => `<label class="acct-row"><input type="checkbox" class="acctOne" value="${esc(b.id)}" ${staffSel.includes(b.id) ? 'checked' : ''}> ${esc(b.brand)}</label>`).join('')
+      + `<div class="acct-foot"><button type="button" class="btn btn-gold adm-mini" id="acctApply">Apply</button></div>`;
+    const all = dd.querySelector('#acctAll'), ones = [...dd.querySelectorAll('.acctOne')];
+    all.onchange = () => ones.forEach(c => c.checked = all.checked);
+    ones.forEach(c => c.onchange = () => { all.checked = ones.every(x => x.checked); });
+    dd.querySelector('#acctApply').onclick = () => {
+      const picked = ones.filter(c => c.checked).map(c => c.value);
+      if(!picked.length){ toast('Select at least one account.'); return; }
+      staffSel = picked;
+      try{ localStorage.setItem('tclStaffBrands', JSON.stringify(staffSel)); }catch(e){}
+      closeAll(); renderStaffBar(); DASH = null; dropOrders();
+      toast(picked.length === STAFF_BRANDS.length ? 'Showing all accounts.' : 'Showing ' + picked.length + ' account(s).');
       if(curPage === 'dashboard') loadClientDashboard(); else go(curPage);
     };
   }
