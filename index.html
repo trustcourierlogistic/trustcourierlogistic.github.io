@@ -677,7 +677,11 @@
   .cd-day{margin-top:18px}
   .day-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
   .day-head .co-title{font-size:18px;margin:0}
-  .day-tools{display:flex;gap:8px}
+  .day-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .day-chip{border:1px solid #d9dde8;background:#fff;color:#0d2b6b;border-radius:20px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer}
+  .day-chip.on{background:linear-gradient(135deg,#d4a017,#f0c14b);border-color:#d4a017;color:#fff}
+  .day-range{display:flex;gap:6px;align-items:center;font-size:13px;color:#6b7a99}
+  .day-range .input{width:auto;padding:7px 9px}
   .day-tools .input{width:auto;background:#fff}
   .day-body .adm-stats{margin-top:0}
   .day-split{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:13px}
@@ -2187,7 +2191,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
             d.recentInvoices.map(i => `<tr><td>${esc(i['Invoice No'] || i.ID)}</td><td>${esc(i.Client)}</td><td>${esc(i.Courier)}</td><td>${esc(i['Invoice Date'])}</td><td class="num">${rs(i.Amount)}</td><td>${statusPill(i.Status)}</td></tr>`),
             'No client invoices yet.')}
         </div></div>`;
-      dayBox(document.getElementById('admDay'), async date => { const x = await authApi('admin_day_orders', {date}); return x.ok ? x.orders : null; });
+      dayBox(document.getElementById('admDay'), async (from, to) => { const x = await authApi('admin_day_orders', {from, to, date: from}); return x.ok ? x.orders : null; });
       // Refresh also pulls the latest PostEx statuses/weights into every client's orders
       document.getElementById('admRefresh').onclick = async e => {
         busy(e.currentTarget, true, 'Refreshing…');
@@ -3410,35 +3414,52 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
   }
   /* ---------- client portal: own details, totals and orders from the client's ledger sheet ---------- */
   // refresh=true also asks PostEx for the latest statuses and weights (the backend allows that once a minute)
-  // "Daily Orders" card: orders of one date (today by default) — total, booked / unbooked, COD, and the split per courier and per brand.
-  // fetchList(date) returns that day's orders ({status, amount, courier, brand or shipper}) or null on error. Keeps the picked date on redraws.
+  // "Orders" card: orders of a period — Today, Yesterday, Last 7 Days, This Month or a custom From–To range —
+  // total, booked / unbooked, COD, and the split per courier and per brand.
+  // fetchList(from, to) returns those orders ({status, amount, courier, brand or shipper}) or null on error. Keeps the picked period on redraws.
   function dayBox(box, fetchList){
-    const prev = box.querySelector('input'), d0 = prev && prev.value ? prev.value : today();
-    box.innerHTML = `<div class="day-head"><h3 class="co-title">📅 Daily Orders</h3>
-      <div class="day-tools"><input type="date" class="input" aria-label="Date" value="${d0}"><button class="btn btn-gold" type="button">Today</button></div></div><div class="day-body"></div>`;
-    const inp = box.querySelector('input'), body = box.querySelector('.day-body');
+    const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    const PRESETS = {
+      today: () => [today(), today()],
+      yesterday: () => { const y = addDays(today(), -1); return [y, y]; },
+      week: () => [addDays(today(), -6), today()],
+      month: () => [today().slice(0, 8) + '01', today()]
+    };
+    const PRESET_LABEL = {today: 'Today', yesterday: 'Yesterday', week: 'Last 7 Days', month: 'This Month'};
+    const pf = box.querySelector('.day-from'), pt = box.querySelector('.day-to'), pa = box.querySelector('.day-chip.on');
+    let preset = pa ? pa.dataset.p : (pf ? '' : 'today');
+    const r0 = preset ? PRESETS[preset]() : [pf.value || today(), pt.value || today()];
+    box.innerHTML = `<div class="day-head"><h3 class="co-title">📅 Orders</h3>
+      <div class="day-tools">${Object.keys(PRESETS).map(k => `<button class="day-chip${k === preset ? ' on' : ''}" type="button" data-p="${k}">${PRESET_LABEL[k]}</button>`).join('')}
+        <span class="day-range"><input type="date" class="input day-from" aria-label="From date" value="${r0[0]}"><span>to</span><input type="date" class="input day-to" aria-label="To date" value="${r0[1]}"></span></div></div><div class="day-body"></div>`;
+    const from = box.querySelector('.day-from'), to = box.querySelector('.day-to'), body = box.querySelector('.day-body');
+    const chips = [...box.querySelectorAll('.day-chip')];
     let seq = 0;
     const draw = async () => {
-      const d = inp.value || today(), n = ++seq;
+      let a = from.value || today(), b = to.value || a;
+      if(a > b){ const t = a; a = b; b = t; from.value = a; to.value = b; }
+      const n = ++seq;
       body.innerHTML = '<p class="adm-empty">Loading…</p>';
-      let list = null; try{ list = await fetchList(d); }catch(e){}
+      let list = null; try{ list = await fetchList(a, b); }catch(e){}
       if(n !== seq) return;
       if(!list){ body.innerHTML = '<p class="adm-empty">Data could not be loaded.</p>'; return; }
       const st = o => String(o.status || '').trim().toLowerCase();
       const live = list.filter(o => st(o) !== 'cancelled'), cancelled = list.length - live.length;
       const unb = live.filter(o => st(o) === 'unbooked' && !o.tracking).length, cod = live.reduce((t, o) => t + Number(o.amount || 0), 0);
-      const label = d === today() ? 'Today' : d.split('-').reverse().join('-');
+      const dmy = d => d.split('-').reverse().join('-');
+      const label = preset ? PRESET_LABEL[preset] : (a === b ? dmy(a) : dmy(a) + ' → ' + dmy(b));
       const tile = (k, v, cls, note) => `<div class="adm-stat ${cls||''}"><small>${esc(k)}</small><b>${v}</b>${note ? `<em>${esc(note)}</em>` : ''}</div>`;
       const group = key => { const m = {}; live.forEach(o => { const k = key(o) || '—'; m[k] = m[k] || {n: 0, cod: 0}; m[k].n++; m[k].cod += Number(o.amount || 0); });
-        return Object.entries(m).sort((a, b) => b[1].n - a[1].n); };
+        return Object.entries(m).sort((x, y) => y[1].n - x[1].n); };
       const split = (t, g) => `<div class="day-split"><small>${t}</small>${g.map(([k, v]) => `<span><b>${esc(k)}</b> ${v.n} · ${rs(v.cod)}</span>`).join('')}</div>`;
       const brands = group(o => o.brand !== undefined ? o.brand : brandOf(o));
-      body.innerHTML = `<div class="adm-stats">${tile('Total Orders', live.length, '', label + (cancelled ? ` · ${cancelled} cancel` : ''))}${tile('Booked', live.length - unb, 'green', 'Courier par book')}
-        ${tile('Unbooked', unb, 'red', 'Not booked yet')}${tile('Total COD', rs(cod), 'gold', label + ' orders')}</div>
+      body.innerHTML = `<div class="adm-stats">${tile('Total Orders', live.length, '', label + (cancelled ? ` · ${cancelled} cancelled` : ''))}${tile('Booked', live.length - unb, 'green', 'Booked with courier')}
+        ${tile('Unbooked', unb, 'red', 'Not booked yet')}${tile('Total COD', rs(cod), 'gold', label)}</div>
         ${live.length ? split('Courier', group(o => o.courier)) : ''}${brands.length > 1 ? split('Brand', brands) : ''}`;
     };
-    inp.onchange = draw;
-    box.querySelector('button').onclick = () => { inp.value = today(); draw(); };
+    const pick = k => { preset = k; chips.forEach(c => c.classList.toggle('on', c.dataset.p === k)); };
+    chips.forEach(c => c.onclick = () => { pick(c.dataset.p); const r = PRESETS[preset](); from.value = r[0]; to.value = r[1]; draw(); });
+    from.onchange = to.onchange = () => { pick(''); draw(); };
     draw();
   }
   /* ---------- dashboard card lists: the same orders the card counted (sent with the dashboard, so no wait) ---------- */
@@ -3488,7 +3509,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
         : `<div class="cd-grid">${row('Client', c.brand || c.name)}${row('Client ID', c.id)}${row('Phone', c.phone)}${row('Email', c.email)}
         ${row('Bank', c.bankName)}${row('Account Title', c.accountTitle)}${row('Account / IBAN', c.accountNumber)}</div>`;
       if(refresh === true) dropOrders();
-      dayBox(document.getElementById('cdDay'), async d => { const r = await getOrders(); return r.ok ? r.orders.filter(o => String(o.date || '').slice(0, 10) === d) : null; });
+      dayBox(document.getElementById('cdDay'), async (a, b) => { const r = await getOrders(); return r.ok ? r.orders.filter(o => { const d = String(o.date || '').slice(0, 10); return d >= a && d <= b; }) : null; });
       // card lists need the orders from the server; an older backend sends none, so those cards stay plain
       const stat = (label, value, cls, note, go) => { if(go && go !== 'Un-Dispatched Orders' && !DASH) go = ''; return `<div class="adm-stat ${cls||''}${go ? ' cd-link' : ''}"${go ? ` data-go="${go}" role="button" tabindex="0"` : ''}><small>${esc(label)}</small><b>${value}</b>${note ? `<em>${esc(note)}</em>` : ''}</div>`; };
       const period = days ? `Last ${days} days` : 'All time';
