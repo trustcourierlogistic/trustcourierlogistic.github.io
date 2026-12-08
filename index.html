@@ -948,6 +948,14 @@
 .wa-tpl{border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px;background:#fff8e6;color:#8a6200}
 .wa-tpl.ok{background:#e6f4ec;color:#1f8a4c}.wa-tpl.bad{background:#fdecea;color:#c0392b}
 .cs-wa-on{color:#1f8a4c;font-weight:700}
+.cs-wa-box{margin:10px 0 4px;padding:12px 14px;border:1px dashed #c9d3ea;border-radius:10px;background:#f8faff}
+.cs-wa-box .adm-mini{margin-top:8px}
+.wa-num{margin:14px 0 6px;max-width:460px}
+.wa-num-row{display:flex;gap:10px;margin-top:6px}
+.wa-num-row .input{flex:1}
+.wa-code{margin:16px 0;padding:16px 18px;border:2px solid #25d366;border-radius:14px;background:#f2fff7;max-width:560px}
+.wa-code-h{font-size:13px;color:#5b6785}
+.wa-code-v{font:800 34px/1.2 Consolas,monospace;letter-spacing:6px;color:#0d2b6b;margin:4px 0 8px}
 .rq-cell{position:relative;width:44px}
 .rq-dots{border:1px solid #d9deea;background:#fff;border-radius:8px;width:32px;height:32px;font-size:18px;font-weight:800;color:#0d2b6b;cursor:pointer;line-height:1}
 .rq-dots:hover{background:#fff8e6;border-color:#d4a017}
@@ -2658,8 +2666,17 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
             <div class="cs-head">
               <div><b class="cs-name">${esc(c.client)}</b><br><small>${esc(c.id)}${c.sheet ? ' · Sheet: ' + esc(c.sheet) : ''}</small></div>
               <div class="cs-ticks"><span>Company assign:</span>${COS.map(k => `<label><input type="checkbox" data-cour="${k}" ${on(c, k) ? 'checked' : ''}> ${k}</label>`).join('')}</div>
-              <div class="cs-ticks"><span>WhatsApp:</span><label class="cs-wa"><input type="checkbox" data-wa ${c.whatsapp ? 'checked' : ''}> Allow</label>${c.whatsappNumber ? `<small class="cs-wa-on">✅ ${esc(c.whatsappNumber)}</small>` : ''}</div>
+              <div class="cs-ticks"><span>WhatsApp:</span><label class="cs-wa"><input type="checkbox" data-wa ${c.whatsapp ? 'checked' : ''}> Allow</label>${c.whatsappNumber ? `<small class="cs-wa-on">✅ ${esc(waShow(c.whatsappNumber))}</small>` : ''}</div>
               <button class="btn btn-navy adm-mini" data-save>Save</button>
+            </div>
+            <div class="cs-wa-box ${c.whatsapp ? '' : 'hidden'}">
+              <b>WhatsApp (Green-API)</b> <small>— from console.green-api.com → this client's instance</small>
+              <div class="cs-grid">
+                <div class="cs-f"><label>Instance ID (idInstance)</label><input class="input" data-wi value="${esc(c.waInstance || '')}" placeholder="1101234567"></div>
+                <div class="cs-f"><label>API Token (apiTokenInstance)</label><input class="input" data-wt type="password" autocomplete="off" placeholder="${c.waHasToken ? 'Saved — leave empty to keep' : 'Paste token'}"></div>
+                <div class="cs-f"><label>API URL (apiUrl)</label><input class="input" data-wu value="${esc(c.waApiUrl || '')}" placeholder="https://1101.api.green-api.com"></div>
+              </div>
+              <button class="btn btn-gold adm-mini" type="button" data-wsave>Save WhatsApp</button>
             </div>
             ${COS.map(k => coBlock(c, k)).join('')}
           </div>`).join('') : '<div class="adm-card"><p class="adm-empty">No active clients. Approve a client in Clients.</p></div>'}
@@ -2691,7 +2708,18 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
           const r = await admCall('admin_whatsapp_allow', {clientId: card.dataset.id, allow: wa.checked});
           if(r) toast(wa.checked ? 'WhatsApp allowed for ' + card.querySelector('.cs-name').textContent + '.' : 'WhatsApp turned off for ' + card.querySelector('.cs-name').textContent + '.');
           else wa.checked = !wa.checked;
+          card.querySelector('.cs-wa-box').classList.toggle('hidden', !wa.checked);
           wa.disabled = false;
+        };
+        const ws = card.querySelector('[data-wsave]');
+        if(ws) ws.onclick = async () => {
+          const v = k => card.querySelector(k).value.trim();
+          busy(ws, true);
+          const r = await admCall('admin_whatsapp_allow', {clientId: card.dataset.id, allow: wa.checked, instanceId: v('[data-wi]'), instanceToken: v('[data-wt]'), apiUrl: v('[data-wu]')});
+          busy(ws, false, 'Save WhatsApp');
+          if(r){ card.querySelector('[data-wt]').value = ''; card.querySelector('[data-wt]').placeholder = r.hasToken ? 'Saved — leave empty to keep' : 'Paste token';
+            if(r.apiUrl) card.querySelector('[data-wu]').value = r.apiUrl;
+            toast(r.instanceId ? 'WhatsApp instance saved. The client can now connect the number.' : 'WhatsApp instance removed.'); }
         };
         card.querySelector('[data-save]').onclick = async e => {
           const couriers = [...card.querySelectorAll('[data-cour]:checked')].map(x => x.dataset.cour);
@@ -3400,53 +3428,31 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     if(!r.allowed){ box.innerHTML = WA_OFF; return null; }
     return {box, r};
   }
-  // Meta's approval state of the client's message (its template)
-  const WA_TPL = {APPROVED: ['ok', '✅ Approved by Meta — messages are being sent'], PENDING: ['wait', '⏳ Waiting for Meta approval (usually a few minutes, up to 1 day)'],
-    REJECTED: ['bad', '❌ Rejected by Meta — change the message and save again'], ERROR: ['bad', '❌ Meta did not accept the message'],
-    PAUSED: ['bad', '⏸ Paused by Meta'], DISABLED: ['bad', '❌ Disabled by Meta']};
-  const waTplNote = r => { if(!r.connected) return ''; const t = WA_TPL[r.templateStatus] || ['wait', '⏳ ' + (r.templateStatus || 'Not sent to Meta yet')];
-    return `<div class="wa-tpl ${t[0]}">Message status: <b>${esc(t[1])}</b>${r.templateReason ? '<br><small>' + esc(r.templateReason) + '</small>' : ''}</div>`; };
-  // Meta's Facebook window tells the page which WhatsApp account and number were picked (Embedded Signup)
-  let waSession = null;
-  window.addEventListener('message', ev => {
-    let host = ''; try{ host = new URL(ev.origin).hostname; }catch(e){}
-    if(!/(^|\.)facebook\.com$/.test(host)) return;
-    try{
-      const d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
-      if(d && d.type === 'WA_EMBEDDED_SIGNUP') waSession = /^FINISH/.test(d.event || '') ? (d.data || {}) : {cancel: true, step: d.data && d.data.current_step};
-    }catch(e){}
-  });
-  function waSdk(appId, version){
-    return new Promise((ok, no) => {
-      const init = () => { FB.init({appId, autoLogAppEvents: true, xfbml: false, version}); ok(); };
-      if(window.FB) return init();
-      window.fbAsyncInit = init;
-      const sc = document.createElement('script');
-      sc.src = 'https://connect.facebook.net/en_US/sdk.js'; sc.async = true; sc.defer = true; sc.crossOrigin = 'anonymous';
-      sc.onerror = () => no(new Error('sdk'));
-      document.head.appendChild(sc);
-    });
-  }
+  // 923001234567 → 0300-1234567
+  const waShow = n => /^92\d{10}$/.test(String(n || '')) ? '0' + String(n).slice(2, 5) + '-' + String(n).slice(5) : String(n || '');
   async function initWaConnect(){
     const x = await waLoad(); if(!x) return;
-    const {box, r} = x;
+    const {box, r} = x, page = curPage;
     box.innerHTML = `<h3 class="co-title">Connect WhatsApp</h3>
-      <div class="wa-state ${r.connected ? 'on' : ''}">${r.connected ? '✅ Connected: <b>' + esc(r.number || 'WhatsApp') + '</b>' : '⚪ Not connected'}</div>
-      ${waTplNote(r)}
-      <p class="pg-note">Connect your own WhatsApp Business number once. After that, every order booked in your account sends your message (see <a href="#" class="adm-link" data-go="Message Format">Message Format</a>) to the customer from your number. You do not need to connect again.</p>
-      ${r.connected ? `<p class="pg-note">WhatsApp charges each message to your own WhatsApp account — keep a payment card added in <b>Meta Business → WhatsApp Manager → Payment settings</b>.</p>
+      <div class="wa-state ${r.connected ? 'on' : ''}">${r.connected ? '✅ Connected: <b>' + esc(waShow(r.number) || 'WhatsApp') + '</b>' : '⚪ Not connected'}</div>
+      <p class="pg-note">Connect your own WhatsApp number once. After that, every order booked in your account sends your message (see <a href="#" class="adm-link" data-go="Message Format">Message Format</a>) to the customer from your number. You do not need to connect again.</p>
+      ${r.connected ? `<p class="pg-note">Keep WhatsApp installed on your phone and open it at least once every few days, so the link stays active.</p>
         <button class="btn btn-light" type="button" id="waOff">Disconnect</button>` : `
-      <ol class="wa-steps">
-        <li>Click <b>Connect WhatsApp</b>. A Meta (Facebook) window opens.</li>
-        <li>Log in with Facebook, choose or create your business, and enter your WhatsApp number.</li>
-        <li>Enter the code you get by SMS or call — your number is connected.</li>
-        <li>Add your payment card in Meta. WhatsApp charges a small amount per message, billed to you.</li>
-      </ol>
-      <div class="wa-actions">
-        <button class="btn btn-gold" type="button" id="waGo">Connect WhatsApp</button>
-        <button class="btn btn-light" type="button" id="waGoApp">My number is on WhatsApp Business app</button>
+      <div class="wa-num">
+        <label for="waPhone"><b>Your WhatsApp number</b></label>
+        <div class="wa-num-row"><input class="input" id="waPhone" type="tel" inputmode="tel" maxlength="16" placeholder="03XX-XXXXXXX" value="${esc(r.number ? '0' + String(r.number).slice(2) : '')}">
+        <button class="btn btn-gold" type="button" id="waGo">Get Code</button></div>
       </div>
-      <p class="pg-note">Use the second button if your number already runs on the <b>WhatsApp Business app</b> — the app keeps working on your phone.</p>
+      <div class="wa-code hidden" id="waCodeBox">
+        <div class="wa-code-h">Your code</div>
+        <div class="wa-code-v" id="waCode"></div>
+        <ol class="wa-steps">
+          <li>Open <b>WhatsApp</b> on the phone with this number.</li>
+          <li>Tap <b>⋮</b> (Android) or <b>Settings</b> (iPhone) → <b>Linked devices</b> → <b>Link a device</b>.</li>
+          <li>Tap <b>Link with phone number instead</b> and type the code above.</li>
+        </ol>
+        <p class="pg-note" id="waWait">⏳ Waiting for you to enter the code… The code works for about 2 minutes.</p>
+      </div>
       <div class="login-msg hidden" id="pgMsg"></div>
 `}`;
     const msg = document.getElementById('pgMsg');
@@ -3458,37 +3464,33 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       const res = await authApi('client_whatsapp_disconnect');
       if(res.ok){ toast('WhatsApp disconnected.'); go('Connect WhatsApp'); } else { off.disabled = false; toast('Could not disconnect.'); }
     };
-    const start = async coexist => {
-      const btns = [document.getElementById('waGo'), document.getElementById('waGoApp')];
-      // TCL's Meta app is not set yet: say so instead of doing nothing
-      if(!r.ready){ show('WhatsApp connection is not open yet — Trust Courier Logistic is finishing its WhatsApp (Meta) setup. Please try again later. You can save your message in Message Format now.'); return; }
-      btns.forEach(b => b.disabled = true); show('Opening Meta…', true);
-      try{ await waSdk(r.appId, r.version); }
-      catch(err){ show('Meta window could not open. Check your internet, or turn off any ad-blocker, and try again.'); btns.forEach(b => b.disabled = false); return; }
-      waSession = null;
-      const extras = {setup: {}, sessionInfoVersion: '3'};
-      if(coexist) extras.featureType = 'whatsapp_business_app_onboarding';
-      // FB.login wants a plain (not async) callback
-      FB.login(resp => {
-        (async () => {
-          const code = resp && resp.authResponse && resp.authResponse.code;
-          if(!code){ show('Connecting was cancelled.'); btns.forEach(b => b.disabled = false); return; }
-          for(let i = 0; i < 30 && !waSession; i++) await new Promise(ok => setTimeout(ok, 200));
-          const sx = waSession || {};
-          if(sx.cancel || !sx.waba_id || !sx.phone_number_id){ show('The number was not finished in the Meta window. Please try again.'); btns.forEach(b => b.disabled = false); return; }
-          show('Connecting your number…', true);
-          try{
-            const res = await authApi('client_whatsapp_connect', {code, wabaId: sx.waba_id, phoneId: sx.phone_number_id, coexist: !!coexist});
-            if(res.ok){ toast('WhatsApp connected.'); go('Connect WhatsApp'); return; }
-            show(({whatsapp_not_ready: 'TCL has not finished its Meta setup yet.', whatsapp_not_allowed: 'WhatsApp is not enabled for your account.'})[res.error] || res.message || 'Could not connect. Please try again.');
-          }catch(err){ show('Please check your internet connection.'); }
-          btns.forEach(b => b.disabled = false);
-        })();
-      }, {config_id: r.configId, response_type: 'code', override_default_response_type: true, extras});
+    const btn = document.getElementById('waGo');
+    if(!btn) return;
+    const ERR = {whatsapp_not_ready: 'WhatsApp is not set up for your account yet — please ask Trust Courier Logistic.', whatsapp_not_allowed: 'WhatsApp is not enabled for your account.',
+      bad_phone: 'Enter a Pakistan mobile number, like 0300-1234567.', whatsapp_blocked: 'This WhatsApp link is blocked. Please contact Trust Courier Logistic.',
+      whatsapp_starting: 'WhatsApp service is starting. Please try again in 2–3 minutes.'};
+    let timer = null;
+    const stop = () => { if(timer){ clearInterval(timer); timer = null; } };
+    btn.onclick = async () => {
+      const phone = document.getElementById('waPhone').value;
+      stop(); show(''); btn.disabled = true; btn.textContent = 'Please wait…';
+      document.getElementById('waCodeBox').classList.add('hidden');
+      try{
+        const res = await authApi('client_whatsapp_code', {phone});
+        if(!res.ok){ show(ERR[res.error] || res.message || 'Could not get a code. Please try again.'); return; }
+        if(res.connected){ toast('WhatsApp connected.'); go('Connect WhatsApp'); return; }
+        const c = String(res.code || '');
+        document.getElementById('waCode').textContent = c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c;
+        document.getElementById('waCodeBox').classList.remove('hidden');
+        const t0 = Date.now();
+        timer = setInterval(async () => {
+          if(!document.getElementById('waCodeBox') || curPage !== page){ stop(); return; }
+          if(Date.now() - t0 > 180000){ stop(); document.getElementById('waWait').textContent = '⌛ The code has expired. Click Get Code for a new one.'; return; }
+          try{ const ck = await authApi('client_whatsapp_check'); if(ck.ok && ck.connected){ stop(); toast('WhatsApp connected.'); go('Connect WhatsApp'); } }catch(e){}
+        }, 5000);
+      }catch(err){ show('Please check your internet connection.'); }
+      finally{ btn.disabled = false; btn.textContent = 'Get Code'; }
     };
-    const g1 = document.getElementById('waGo'), g2 = document.getElementById('waGoApp');
-    if(g1) g1.onclick = () => start(false);
-    if(g2) g2.onclick = () => start(true);
   }
   async function initWaLogs(){
     const x = await waLoad(); if(!x) return;
@@ -3508,8 +3510,6 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       brand: r.brand || 'Your Brand', track_link: 'https://trustcourierlogistic.com/track/23538740006473'};
     box.innerHTML = `<h3 class="co-title">Message Format</h3>
       <p class="pg-note">This message goes to your customer on WhatsApp when an order is booked. Write it your way and click a field below to add it — it is filled in for each order.</p>
-      <p class="pg-note">WhatsApp rules: do not start or end the message with a field, keep some words between two fields, and keep it about your order (no offers). Each change is checked by Meta again.</p>
-      <div id="waTplNote">${waTplNote(r)}</div>
       <div class="wa-grid">
         <div>
           <div class="wa-vars">${r.vars.map(v => `<button type="button" class="wa-var" data-v="${esc(v)}">+ ${esc(WA_LABELS[v] || v)}</button>`).join('')}</div>
@@ -3539,12 +3539,9 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       const btn = e.currentTarget; btn.disabled = true; show('');
       try{
         const res = await authApi('client_whatsapp_save', {message: ta.value});
-        if(res.ok){ r.message = res.message; if(r.connected){ r.templateStatus = res.templateStatus; r.templateReason = res.templateReason; document.getElementById('waTplNote').innerHTML = waTplNote(r); }
-          show(r.connected ? 'Saved and sent to Meta for approval.' : 'Message format saved.', true); toast('Message format saved.'); }
+        if(res.ok){ r.message = res.message; show('Message format saved. New orders will use it.', true); toast('Message format saved.'); }
         else show(({empty: 'Write a message first.', too_long: 'Message is too long.', bad_var: 'Unknown field: ' + (res.message || '') + ' — use the buttons above.',
-          whatsapp_not_allowed: 'WhatsApp is not enabled for your account.', starts_with_field: 'WhatsApp rule: the message cannot start with a field — add a word first (e.g. "Salam").',
-          ends_with_field: 'WhatsApp rule: the message cannot end with a field — add a word after it (e.g. "Shukriya").', fields_together: 'WhatsApp rule: put some words between two fields.',
-          too_few_words: 'WhatsApp rule: add more words — the message has too many fields for its length.'})[res.error] || 'Could not save.');
+          whatsapp_not_allowed: 'WhatsApp is not enabled for your account.'})[res.error] || 'Could not save.');
       }catch(err){ show('Please check your internet connection.'); }
       finally{ btn.disabled = false; }
     };
