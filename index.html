@@ -928,6 +928,22 @@
     #app *, #admin *{animation:none!important;transition:none!important}
   }
 .rt-transit{display:inline-block;padding:2px 9px;border-radius:20px;background:#fff4d6;color:#8a5a00;font-weight:700;font-size:13px;white-space:nowrap}
+.wa-state{display:inline-block;font-weight:700;padding:8px 14px;border-radius:10px;background:#f3f5fa;color:#6b7a99;margin-bottom:10px}
+.wa-state.on{background:#e6f4ec;color:#1f8a4c}
+.wa-steps{margin:6px 0 16px;padding-left:22px;line-height:1.8}
+.wa-soon{margin-top:12px;background:#fff8e6;border-radius:10px;padding:10px 12px}
+.wa-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:760px){ .wa-grid{grid-template-columns:1fr} }
+.wa-vars{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.wa-var{border:1px solid #d9deea;background:#fff;border-radius:20px;padding:5px 11px;font-size:13px;font-weight:700;color:#0d2b6b;cursor:pointer;font-family:inherit}
+.wa-var:hover{background:#fff8e6;border-color:#d4a017}
+.wa-text{width:100%;min-height:220px;resize:vertical;font-family:inherit;line-height:1.5}
+.wa-count{text-align:right;font-size:12px;color:#6b7a99;margin:4px 0 8px}
+.wa-actions{display:flex;gap:10px;flex-wrap:wrap}
+.wa-prev-h{font-weight:700;color:#0d2b6b;margin-bottom:8px}
+.wa-phone{background:#e5ddd5;border-radius:14px;padding:18px 14px;min-height:240px}
+.wa-bubble{background:#dcf8c6;border-radius:10px 10px 10px 2px;padding:10px 12px;font-size:14px;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 2px rgba(0,0,0,.12);max-width:100%}
+.wa-bad{background:#fdecea;color:#c0392b;border-radius:4px;padding:0 3px}
 .rq-cell{position:relative;width:44px}
 .rq-dots{border:1px solid #d9deea;background:#fff;border-radius:8px;width:32px;height:32px;font-size:18px;font-weight:800;color:#0d2b6b;cursor:pointer;line-height:1}
 .rq-dots:hover{background:#fff8e6;border-color:#d4a017}
@@ -1315,6 +1331,18 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
               <a href="#" data-go="Courier Delivery Check">Courier Delivery Check</a>
               <a href="#" data-go="Cities Delivery Check">Cities Delivery Check</a>
               <a href="#" data-go="Product Delivery Check">Product Delivery Check</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-item no-staff">
+          <button class="menu-link" onclick="toggleMenu(this)">WhatsApp <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="mega">
+            <div class="mega-intro"><h4>WhatsApp</h4><p>Send an order-booked message to your customers from your own WhatsApp number.</p></div>
+            <div class="mega-col">
+              <h5>WhatsApp</h5>
+              <a href="#" data-go="Connect WhatsApp">Connect WhatsApp</a>
+              <a href="#" data-go="Message Format">Message Format</a>
             </div>
           </div>
         </div>
@@ -1822,6 +1850,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     'Load Sheet Logs':'Cash on Delivery','Cash Payment Receipts (CPR)':'Cash on Delivery','New Packaging Request':'Cash on Delivery','Packaging Logs':'Cash on Delivery',
     'Finance Report':'Cash on Delivery','Shopify Orders':'Setting',
     'Re-attempt Order':'Requests','Request for Return':'Requests','Request Logs':'Requests',
+    'Connect WhatsApp':'WhatsApp','Message Format':'WhatsApp',
     'Courier Delivery Check':'Delivery Ratio','Cities Delivery Check':'Delivery Ratio','Product Delivery Check':'Delivery Ratio'
   };
   function go(page){
@@ -1922,6 +1951,8 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       <div class="co-field"><label>New Password <span class="co-req">*</span></label><input class="input" type="password" id="cpNew" autocomplete="new-password" placeholder="At least 8 characters"></div>
       <div class="co-field"><label>Confirm Password <span class="co-req">*</span></label><input class="input" type="password" id="cpConfirm" autocomplete="new-password"></div>
       <div class="login-msg hidden" id="pgMsg"></div><button class="btn btn-gold">Update Password</button></form>`,
+    'Connect WhatsApp': () => `<div class="card" id="waBox"><p class="adm-empty">Loading…</p></div>`,
+    'Message Format': () => `<div class="card" id="waBox"><p class="adm-empty">Loading…</p></div>`,
     'Shopify Integration': () => `<form class="card co-form" id="spForm" novalidate><h3 class="co-title">Shopify Integration</h3>
       <p class="pg-note" id="spState">Loading…</p>
       <p class="pg-note">After connecting your store, the <b>Shopify Orders</b> page shows your open store orders. Only the orders you select are booked, and in Shopify they are marked <b>Fulfilled</b> with the tracking number. Nothing is booked automatically.</p>
@@ -1984,6 +2015,8 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     'Bank Details': () => initBankPage(),
     'Change Password': () => initPasswordPage(),
     'Shopify Integration': () => initShopifyPage(),
+    'Connect WhatsApp': () => initWaConnect(),
+    'Message Format': () => initWaFormat(),
     'Shopify Orders': () => initShopifyOrders(),
     'Finance Report': () => initFinanceReport(),
     'Courier Delivery Check': () => initRatioPage('courier'),
@@ -2618,6 +2651,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
             <div class="cs-head">
               <div><b class="cs-name">${esc(c.client)}</b><br><small>${esc(c.id)}${c.sheet ? ' · Sheet: ' + esc(c.sheet) : ''}</small></div>
               <div class="cs-ticks"><span>Company assign:</span>${COS.map(k => `<label><input type="checkbox" data-cour="${k}" ${on(c, k) ? 'checked' : ''}> ${k}</label>`).join('')}</div>
+              <div class="cs-ticks"><span>WhatsApp:</span><label class="cs-wa"><input type="checkbox" data-wa ${c.whatsapp ? 'checked' : ''}> Allow</label></div>
               <button class="btn btn-navy adm-mini" data-save>Save</button>
             </div>
             ${COS.map(k => coBlock(c, k)).join('')}
@@ -2643,6 +2677,15 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       main.querySelectorAll('.cs-client').forEach(card => {
         card.querySelectorAll('.cs-co').forEach(box => { preview(box); box.querySelectorAll('input').forEach(i => i.oninput = () => preview(box)); });
         card.querySelectorAll('[data-cour]').forEach(t => t.onchange = () => card.querySelector(`[data-co="${t.dataset.cour}"]`).classList.toggle('hidden', !t.checked));
+        // WhatsApp allow saves at once (no rate re-pricing)
+        const wa = card.querySelector('[data-wa]');
+        if(wa) wa.onchange = async () => {
+          wa.disabled = true;
+          const r = await admCall('admin_whatsapp_allow', {clientId: card.dataset.id, allow: wa.checked});
+          if(r) toast(wa.checked ? 'WhatsApp allowed for ' + card.querySelector('.cs-name').textContent + '.' : 'WhatsApp turned off for ' + card.querySelector('.cs-name').textContent + '.');
+          else wa.checked = !wa.checked;
+          wa.disabled = false;
+        };
         card.querySelector('[data-save]').onclick = async e => {
           const couriers = [...card.querySelectorAll('[data-cour]:checked')].map(x => x.dataset.cour);
           if(!couriers.length) return toast('Tick at least one courier company.');
@@ -3339,6 +3382,75 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     bad_store: 'Store address sahi likhein (mystore.myshopify.com).', missing: 'Enter the Admin API token, or both Client ID and Secret.',
     shopify_not_connected: 'Connect your store first in Setting → Shopify Integration.', too_many: 'Select up to 15 orders at a time.'
   };
+  /* ---------- WhatsApp: order-booked message to the customer, from the client's own number ---------- */
+  const WA_LABELS = {customer: 'Customer Name', order_ref: 'Order Ref', tracking: 'Tracking Number', courier: 'Courier', city: 'City', cod: 'COD Amount', brand: 'Your Brand', track_link: 'Tracking Link'};
+  const WA_OFF = `<div class="empty"><h3>WhatsApp is not enabled for your account</h3><p>Please contact Trust Courier Logistic to turn on WhatsApp messages for your account.</p></div>`;
+  async function waLoad(){
+    const box = document.getElementById('waBox'), page = curPage;
+    const r = await authApi('client_whatsapp');
+    if(!document.getElementById('waBox') || curPage !== page) return null;
+    if(!r.ok){ box.innerHTML = '<p class="adm-empty">WhatsApp settings could not be loaded.</p>'; return null; }
+    if(!r.allowed){ box.innerHTML = WA_OFF; return null; }
+    return {box, r};
+  }
+  async function initWaConnect(){
+    const x = await waLoad(); if(!x) return;
+    const {box, r} = x;
+    box.innerHTML = `<h3 class="co-title">Connect WhatsApp</h3>
+      <div class="wa-state ${r.connected ? 'on' : ''}">${r.connected ? '✅ Connected: <b>' + esc(r.number) + '</b>' : '⚪ Not connected'}</div>
+      <p class="pg-note">Connect your own WhatsApp Business number once. After that, every order booked in your account sends your message (see <a href="#" class="adm-link" data-go="Message Format">Message Format</a>) to the customer from your number. You do not need to connect again.</p>
+      <ol class="wa-steps">
+        <li>Click <b>Connect WhatsApp</b>. A Meta (Facebook) window opens.</li>
+        <li>Log in with Facebook and enter your WhatsApp number.</li>
+        <li>Enter the code you get by SMS — your number is connected.</li>
+        <li>Add your payment card in Meta. WhatsApp charges a small amount per message, billed to you.</li>
+      </ol>
+      <button class="btn btn-gold" type="button" disabled>Connect WhatsApp</button>
+      <p class="pg-note wa-soon">⏳ Connecting will open soon — TCL is completing its Meta (WhatsApp) verification. You can set your message in <b>Message Format</b> now.</p>`;
+  }
+  async function initWaFormat(){
+    const x = await waLoad(); if(!x) return;
+    const {box, r} = x;
+    const sample = {customer: 'Ali Khan', order_ref: 'Order #3457', tracking: '23538740006473', courier: 'PostEx', city: 'Lahore', cod: '2,199',
+      brand: r.brand || 'Your Brand', track_link: 'https://trustcourierlogistic.com/track/23538740006473'};
+    box.innerHTML = `<h3 class="co-title">Message Format</h3>
+      <p class="pg-note">This message goes to your customer on WhatsApp when an order is booked. Write it your way and click a field below to add it — it is filled in for each order.</p>
+      <div class="wa-grid">
+        <div>
+          <div class="wa-vars">${r.vars.map(v => `<button type="button" class="wa-var" data-v="${esc(v)}">+ ${esc(WA_LABELS[v] || v)}</button>`).join('')}</div>
+          <textarea class="input wa-text" id="waText" maxlength="${r.max}" rows="10"></textarea>
+          <div class="wa-count"><span id="waCount"></span></div>
+          <div class="login-msg hidden" id="pgMsg"></div>
+          <div class="wa-actions"><button class="btn btn-gold" type="button" id="waSave">Save</button><button class="btn btn-light" type="button" id="waReset">Default message</button></div>
+        </div>
+        <div>
+          <div class="wa-prev-h">Preview (sample order)</div>
+          <div class="wa-phone"><div class="wa-bubble" id="waPrev"></div></div>
+        </div>
+      </div>`;
+    const ta = document.getElementById('waText'), prev = document.getElementById('waPrev'), cnt = document.getElementById('waCount'), msg = document.getElementById('pgMsg');
+    const show = (t, ok) => { msg.textContent = t; msg.classList.toggle('ok', !!ok); msg.classList.toggle('hidden', !t); };
+    const draw = () => {
+      prev.innerHTML = esc(ta.value).replace(/\{([a-z_]+)\}/g, (m, k) => sample[k] !== undefined ? '<b>' + esc(sample[k]) + '</b>' : '<span class="wa-bad">' + m + '</span>') || '<i>Empty message</i>';
+      cnt.textContent = ta.value.length + ' / ' + r.max;
+    };
+    ta.value = r.message; ta.oninput = draw; draw();
+    box.querySelectorAll('.wa-var').forEach(b => b.onclick = () => {
+      const t = '{' + b.dataset.v + '}', a = ta.selectionStart, z = ta.selectionEnd;
+      ta.value = ta.value.slice(0, a) + t + ta.value.slice(z); ta.focus(); ta.selectionStart = ta.selectionEnd = a + t.length; draw();
+    });
+    document.getElementById('waReset').onclick = () => { ta.value = r.defaultMessage; draw(); show(''); };
+    document.getElementById('waSave').onclick = async e => {
+      const btn = e.currentTarget; btn.disabled = true; show('');
+      try{
+        const res = await authApi('client_whatsapp_save', {message: ta.value});
+        if(res.ok){ r.message = res.message; show('Message format saved.', true); toast('Message format saved.'); }
+        else show(({empty: 'Write a message first.', too_long: 'Message is too long.', bad_var: 'Unknown field: ' + (res.message || '') + ' — use the buttons above.',
+          whatsapp_not_allowed: 'WhatsApp is not enabled for your account.'})[res.error] || 'Could not save.');
+      }catch(err){ show('Please check your internet connection.'); }
+      finally{ btn.disabled = false; }
+    };
+  }
   async function initShopifyPage(){
     const r = await authApi('client_shopify');
     const state = document.getElementById('spState');
