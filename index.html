@@ -2837,9 +2837,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
             <div><button class="btn btn-gold" data-save>Save & Test</button></div>
             ${a.token ? '<div><button class="btn btn-light" data-test>Test</button></div>' : ''}
             ${a.token && a.courier === 'PostEx' ? '<div><button class="btn btn-light" data-probe>Orders Format Check</button></div>' : ''}
-          </div><div class="adm-probe"></div></div>`).join('')}
-        <div class="adm-card" id="waMeta"><h3>WhatsApp (Meta app)</h3><p class="adm-empty">Loading…</p></div>`;
-      waMetaCard();
+          </div><div class="adm-probe"></div></div>`).join('')}`;
       main.querySelectorAll('[data-courier]').forEach(card => {
         const courier = card.dataset.courier;
         card.querySelector('[data-save]').onclick = async e => {
@@ -2869,31 +2867,6 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       });
     }
   };
-
-  // TCL's Meta app for WhatsApp Embedded Signup: App ID + Configuration ID are public, the App Secret stays on the server
-  async function waMetaCard(){
-    const box = document.getElementById('waMeta');
-    const r = await authApi('admin_whatsapp_config');
-    if(!box || !document.body.contains(box)) return;
-    if(!r.ok){ box.innerHTML = '<h3>WhatsApp (Meta app)</h3><p class="adm-empty">Could not load.</p>'; return; }
-    box.innerHTML = `<h3>WhatsApp (Meta app) ${statusPill(r.ready ? 'Connected' : 'Not connected')}</h3>
-      <p class="adm-sub" style="margin-bottom:12px">From developers.facebook.com → your TCL app. Clients connect their own numbers with this app (Connect WhatsApp).${r.secret ? ' App Secret: ' + esc(r.secret) : ''}</p>
-      <div class="adm-form">
-        <div><label>App ID</label><input class="input" id="waAppId" value="${esc(r.appId)}" inputmode="numeric" autocomplete="off"></div>
-        <div><label>Configuration ID <small>(Embedded Signup)</small></label><input class="input" id="waCfgId" value="${esc(r.configId)}" inputmode="numeric" autocomplete="off"></div>
-        <div><label>${r.secret ? 'New App Secret (to replace)' : 'App Secret'}</label><input class="input" id="waSecret" type="password" autocomplete="off" placeholder="${r.secret ? 'Leave blank to keep' : 'Paste App Secret'}"></div>
-        <div><label>Graph API version</label><input class="input" id="waVer" value="${esc(r.version)}" autocomplete="off"></div>
-        <div><button class="btn btn-gold" id="waMetaSave">Save</button></div>
-      </div>`;
-    document.getElementById('waMetaSave').onclick = async e => {
-      const v = id => document.getElementById(id).value.trim();
-      busy(e.target, true, 'Saving…');
-      const res = await authApi('admin_whatsapp_config_save', {appId: v('waAppId'), configId: v('waCfgId'), secret: v('waSecret'), version: v('waVer')});
-      busy(e.target, false, 'Save');
-      if(res.ok){ toast('WhatsApp Meta app saved.'); waMetaCard(); }
-      else toast(({bad_id: 'App ID and Configuration ID are numbers only.', bad_version: 'Version looks like v23.0', bad_secret: 'App Secret is 32 letters/numbers.'})[res.error] || 'Could not save.');
-    };
-  }
 
   function showSettle(p, onlyInv){
     // onlyInv: settle just that one invoice (its own orders, not the un-invoiced ones)
@@ -3470,12 +3443,12 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
         <li>Add your payment card in Meta. WhatsApp charges a small amount per message, billed to you.</li>
       </ol>
       <div class="wa-actions">
-        <button class="btn btn-gold" type="button" id="waGo" ${r.ready ? '' : 'disabled'}>Connect WhatsApp</button>
-        <button class="btn btn-light" type="button" id="waGoApp" ${r.ready ? '' : 'disabled'}>My number is on WhatsApp Business app</button>
+        <button class="btn btn-gold" type="button" id="waGo">Connect WhatsApp</button>
+        <button class="btn btn-light" type="button" id="waGoApp">My number is on WhatsApp Business app</button>
       </div>
       <p class="pg-note">Use the second button if your number already runs on the <b>WhatsApp Business app</b> — the app keeps working on your phone.</p>
       <div class="login-msg hidden" id="pgMsg"></div>
-      ${r.ready ? '' : '<p class="pg-note wa-soon">⏳ The Connect buttons will work once TCL finishes its Meta (WhatsApp) setup. You can set your message in <b>Message Format</b> now.</p>'}`}`;
+`}`;
     const msg = document.getElementById('pgMsg');
     const show = (t, ok) => { if(!msg) return; msg.textContent = t; msg.classList.toggle('ok', !!ok); msg.classList.toggle('hidden', !t); };
     const off = document.getElementById('waOff');
@@ -3487,6 +3460,8 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     };
     const start = async coexist => {
       const btns = [document.getElementById('waGo'), document.getElementById('waGoApp')];
+      // TCL's Meta app is not set yet: say so instead of doing nothing
+      if(!r.ready){ show('WhatsApp connection is not open yet — Trust Courier Logistic is finishing its WhatsApp (Meta) setup. Please try again later. You can save your message in Message Format now.'); return; }
       btns.forEach(b => b.disabled = true); show('Opening Meta…', true);
       try{ await waSdk(r.appId, r.version); }
       catch(err){ show('Meta window could not open. Check your internet, or turn off any ad-blocker, and try again.'); btns.forEach(b => b.disabled = false); return; }
