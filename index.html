@@ -2305,6 +2305,18 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     };
   }
 
+  // whole-TCL delivery ratio: finished parcels only (delivered + returned), same rule as the client dashboard
+  function admRatioHtml(o){
+    const pct = x => { const done = x.delivered + x.returned, d = done ? Math.round(x.delivered / done * 1000) / 10 : 0; return {done, d, r: done ? Math.round((100 - d) * 10) / 10 : 0}; };
+    const a = pct(o);
+    const couriers = Object.keys(o.byCourier || {}).filter(c => o.byCourier[c].delivered + o.byCourier[c].returned > 0);
+    return `<h3 class="co-title">📦 Overall Delivery Ratio — TCL <small>(all clients, all time · ${a.done} parcels: delivered + return)</small></h3>
+      <div class="cd-bar">${a.done ? `<span class="ok" style="width:${a.d}%"></span><span class="bad" style="width:${a.r}%"></span>` : ''}</div>
+      <div class="cd-legend"><div><i class="ok"></i>Delivered <b>${o.delivered}</b> · ${a.d}%</div><div><i class="bad"></i>Returned <b>${o.returned}</b> · ${a.r}%</div><div><i class="mid"></i>In Transit <b>${o.inTransit}</b> <small>(not in %)</small></div></div>
+      ${couriers.length > 1 ? `<div class="adm-table-wrap" style="margin-top:12px">${table(['Courier', {t:'Delivered', num:1}, {t:'Returned', num:1}, {t:'In Transit', num:1}, 'Delivery Ratio'],
+        couriers.map(c => { const x = o.byCourier[c], p = pct(x); return `<tr><td>${esc(c)}</td><td class="num">${x.delivered}</td><td class="num">${x.returned}</td><td class="num">${x.inTransit}</td><td><b>${p.d}%</b></td></tr>`; }), '')}</div>` : ''}`;
+  }
+
   const ADMIN_VIEWS = {
     /* ---------- Dashboard ---------- */
     async dashboard(main, refresh){
@@ -2326,6 +2338,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
         </div>
         <div class="adm-card adm-period"><div class="day-head" style="margin:0"><h3 class="co-title">💰 Business Summary</h3><div class="day-tools" id="admPer"></div></div></div>
         <div class="adm-stats" id="admStats">${admStatsHtml(d, stat, signed)}</div>
+        ${d.overall ? `<div class="adm-card cd-ratio" style="margin-top:0">${admRatioHtml(d.overall)}</div>` : ''}
         <div class="adm-card" id="admDay"></div>
         <div class="adm-card"><h3>Recent Invoices</h3><div class="adm-table-wrap">
           ${table(['Invoice', 'Client', 'Courier', 'Date', {t:'Amount', num:1}, 'Status'],
