@@ -1466,6 +1466,10 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     address: 'Attock, Pakistan'
   };
   const waLink = text => `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(text)}`;
+  // CityLine is shown as TCL to everyone except the admin (owner's choice); the stored courier stays "CityLine"
+  window.isAdminView = () => { try { return curRole === 'Admin'; } catch(e) { return false; } };
+  window.courierLabel = c => !isAdminView() && /^cityline$/i.test(String(c || '').trim()) ? 'TCL' : c;
+  window.tclText = s => s == null || isAdminView() ? s : String(s).replace(/city ?line( couriers)?/gi, 'TCL');
   document.querySelectorAll('.js-phone').forEach(el=>el.textContent=CONTACT.phone);
   document.querySelectorAll('.js-email').forEach(el=>el.textContent=CONTACT.email);
   document.querySelectorAll('.js-address').forEach(el=>el.textContent=CONTACT.address);
@@ -1654,10 +1658,10 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
         return;
       }
       const cls = /^(home )?delivered/i.test(r.status) ? 'ok' : /^(return|rts\b)/i.test(r.status) ? 'bad' : '';
-      show(`<div class="w-tr-head"><div><small>Tracking</small><b>${h(r.tracking)}</b></div><span class="w-tr-st ${cls}">${h(r.status)}</span></div>
+      show(`<div class="w-tr-head"><div><small>Tracking</small><b>${h(r.tracking)}</b></div><span class="w-tr-st ${cls}">${h(tclText(r.status))}</span></div>
         <div class="w-tr-route"><div><small>From</small><b>${h(r.from) || '—'}</b></div><span>→</span><div><small>To</small><b>${h(r.to) || '—'}</b></div></div>
-        <p class="w-tr-meta">${h(r.courier)} · Booked ${h(r.date)}${r.updated ? ' · Last update ' + h(String(r.updated).replace('T', ' ').slice(0, 16)) : ''}</p>
-        ${r.history && r.history.length ? `<p class="w-tr-htitle">Parcel History <small>(${r.history.length} steps · ${h(r.courier)})</small></p><ol class="w-tr-hist">${r.history.slice().reverse().map(x => `<li><b>${h(x.status)}</b>${x.detail ? `<span>${h(x.detail)}</span>` : ''}<small>${h(String(x.time).replace('T', ' ').slice(0, 16))}</small></li>`).join('')}</ol>` : '<p class="w-tr-meta">The detailed history for this parcel has not come from the courier yet — the status above is up to date.</p>'}`);
+        <p class="w-tr-meta">${h(courierLabel(r.courier))} · Booked ${h(r.date)}${r.updated ? ' · Last update ' + h(String(r.updated).replace('T', ' ').slice(0, 16)) : ''}</p>
+        ${r.history && r.history.length ? `<p class="w-tr-htitle">Parcel History <small>(${r.history.length} steps · ${h(courierLabel(r.courier))})</small></p><ol class="w-tr-hist">${r.history.slice().reverse().map(x => `<li><b>${h(tclText(x.status))}</b>${x.detail ? `<span>${h(tclText(x.detail))}</span>` : ''}<small>${h(String(x.time).replace('T', ' ').slice(0, 16))}</small></li>`).join('')}</ol>` : '<p class="w-tr-meta">The detailed history for this parcel has not come from the courier yet — the status above is up to date.</p>'}`);
     }catch(err){ show('<p class="w-tr-msg">Please check your internet connection.</p>'); }
     finally{ btn.disabled = false; btn.textContent = 'Track'; }
   }
@@ -1892,7 +1896,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       return `<form class="card co-form" id="coForm" novalidate>
       <h3 class="co-title">Create Order</h3>
       <div class="co-grid">
-        ${f('Courier Company', '<select class="input" id="coCourier"><option>PostEx</option><option>CityLine</option></select>', 1)}
+        ${f('Courier Company', '<select class="input" id="coCourier"><option>PostEx</option><option value="CityLine">TCL</option></select>', 1)}
         ${f('Order Reference Number', '<input class="input" id="coRef" placeholder="Order ref Number" maxlength="60">', 1)}
         ${f('Order Amount', '<input class="input" id="coAmount" type="number" min="0" step="any" placeholder="0">', 1)}
         ${f('Order Date', '<input class="input" id="coDate" readonly tabindex="-1">', 1)}
@@ -1916,7 +1920,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
         <button type="button" class="btn co-close" onclick="go('dashboard')">Close</button>
       </div></form>`;
     },
-    'Cancel Order': () => `<div class="card"><p class="pg-note"><b>Unbooked</b> orders, and CityLine orders not yet picked up, can be cancelled. For booked PostEx orders, please contact TCL.</p><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
+    'Cancel Order': () => `<div class="card"><p class="pg-note"><b>Unbooked</b> orders, and TCL orders not yet picked up, can be cancelled. For booked PostEx orders, please contact TCL.</p><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
     'Order Logs': () => `<div class="card"><div class="ol-filter">
         <div class="co-field"><label>Start Date</label><input class="input" type="date" id="olFrom"></div>
         <div class="co-field"><label>End Date</label><input class="input" type="date" id="olTo"></div>
@@ -1940,7 +1944,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     'Payment Settled Orders': () => DASH_PAGE(),
     'Delivery Failed Orders': () => DASH_PAGE(),
     'Generate Load Sheet': () => `<div class="card"><p class="pg-note">Select a courier — all its booked orders are selected (you can untick any). Then click Generate; these orders leave the Airway Bills list.</p>
-      <div class="ol-filter"><div class="co-field"><label>Courier</label><select class="input" id="lsCourier"><option value="">— Select courier —</option><option>PostEx</option><option>CityLine</option></select></div><div class="co-field"><label>&nbsp;</label><small class="co-hint" id="lsCount"></small></div></div><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
+      <div class="ol-filter"><div class="co-field"><label>Courier</label><select class="input" id="lsCourier"><option value="">— Select courier —</option><option>PostEx</option><option value="CityLine">TCL</option></select></div><div class="co-field"><label>&nbsp;</label><small class="co-hint" id="lsCount"></small></div></div><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
       <div style="text-align:right;margin-top:16px"><button class="btn btn-gold" id="pgLoad">Generate Load Sheet</button></div></div>`,
     'Load Sheet Logs': () => `<div class="card"><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
     'Cash Payment Receipts (CPR)': () => `<div class="card"><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`,
@@ -1983,7 +1987,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       <div class="login-msg hidden" id="pgMsg"></div>
       <div class="co-btns" style="justify-content:flex-start"><button class="btn co-save">Connect</button><button class="btn co-close hidden" type="button" id="spOff">Disconnect</button></div></form>`,
     'Shopify Orders': () => `<div class="card"><div class="ol-filter">
-        <div class="co-field"><label>Courier</label><select class="input" id="soCourier"><option>PostEx</option><option>CityLine</option></select></div>
+        <div class="co-field"><label>Courier</label><select class="input" id="soCourier"><option>PostEx</option><option value="CityLine">TCL</option></select></div>
         <div class="co-field"><label>&nbsp;</label><button class="btn btn-navy" id="soLoad" type="button">⟳ Orders laayen</button></div>
       </div><p class="pg-note">Open, unfulfilled Shopify orders. The city must match the courier list; empty weight counts as 1 kg. Up to ${15} orders at a time.</p>
       <div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div>
@@ -2120,14 +2124,14 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     nothing_to_generate: 'Upload the courier invoice first.',
     postex_token: 'PostEx token is invalid or missing.', postex_error: 'No response from PostEx. Please try again later.',
     bad_status: 'Invalid status.', not_found: 'Record not found.',
-    bad_tracking: 'Invalid tracking number or not found on CityLine.', dup_tracking: 'This tracking number is already on another order.',
-    not_bookable: 'This order is no longer Unbooked.', cityline_token: 'CityLine API key is invalid or not set in Courier API.', already_recorded: 'This payment has already been added.'
+    bad_tracking: 'Invalid tracking number or not found with the courier.', dup_tracking: 'This tracking number is already on another order.',
+    not_bookable: 'This order is no longer Unbooked.', cityline_token: 'The TCL courier connection is not set up. Please contact TCL.', already_recorded: 'This payment has already been added.'
   };
   // same rule as the server: RTS / Returned to shipper are returns
   const isRet = s => /^(returned\b|rts\b|return$)|\breturn(ed)?\s+to\s+(shipper|client|merchant)\b/i.test(String(s || '').trim());
   const statusPill = s => {
     const cls = /^(Active|Settled|(home )?Delivered)$|^Connected/i.test(s) ? 'ok' : /^(Pending|Unsettled|Not tested|Saved)/.test(s) ? 'warn' : /^(Inactive|Invalid|Error|Returned)/i.test(s) || isRet(s) ? 'bad' : '';
-    return `<span class="pill-s ${cls}">${esc(s || '—')}</span>`;
+    return `<span class="pill-s ${cls}">${esc(tclText(s) || '—')}</span>`;
   };
   const table = (heads, rows, empty) => rows.length
     ? `<table class="adm-table"><thead><tr>${heads.map(h => `<th class="${h.num ? 'num' : ''}">${esc(h.t || h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`
@@ -2136,7 +2140,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
   const val = id => document.getElementById(id).value.trim();
 
   // the courier's payment: amount received plus what it deducted (Finance → Company)
-  const FIG_FIELDS = [['amount','Amount Received (Rs)','Courier ne kitna diya'],['courierCharges','Courier Charges (Rs)',''],['shippingCharges','Shipping Charges (Rs)',''],['gst','GST (Rs)',''],['govtTax','Govt Tax (Rs)','']];
+  const FIG_FIELDS = [['amount','Amount Received (Rs)','Amount the courier paid'],['courierCharges','Courier Charges (Rs)',''],['shippingCharges','Shipping Charges (Rs)',''],['gst','GST (Rs)',''],['govtTax','Govt Tax (Rs)','']];
   const figFields = p => `<div><label>Payment Date</label><input class="input" type="date" id="${p}date" value="${today()}"></div>
     <div><label>Reference / Invoice No</label><input class="input" id="${p}reference" maxlength="120"></div>`
     + FIG_FIELDS.map(([k, l, ph]) => `<div><label>${l}</label><input class="input" type="number" min="0" step="any" id="${p}${k}" placeholder="${ph || '0'}"></div>`).join('');
@@ -3023,11 +3027,11 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
         if(res.ok) dropOrders();
         // a failed courier booking saves nothing, so the form keeps its values for a retry
         if(!res.ok) return show(['postex_book', 'postex_token', 'cityline_book', 'cityline_token'].includes(res.error)
-          ? `Order ${order.courier} booking failed (order not saved): ${res.message || 'no response from courier'}`
+          ? `Order ${courierLabel(order.courier)} booking failed (order not saved): ${tclText(res.message) || 'no response from courier'}`
           : ORDER_ERRORS[res.error] || res.message || 'Order could not be saved. Please try again.');
         if(res.tracking){
           toast(`Order booked ✓ Tracking: ${res.tracking}`);
-          msg.textContent = `${order.orderRef} ${order.courier} booked — Tracking: ${res.tracking}`; msg.classList.add('ok'); msg.classList.remove('hidden');
+          msg.textContent = `${order.orderRef} ${courierLabel(order.courier)} booked — Tracking: ${res.tracking}`; msg.classList.add('ok'); msg.classList.remove('hidden');
         } else {
           toast('Order saved (Unbooked).');
         }
@@ -3061,7 +3065,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     if(!r.ok){ box.innerHTML = '<p class="adm-empty">Orders could not be loaded.</p>'; return; }
     const list = r.orders.filter(o => o.status !== 'Cancelled' && cfg.filter(o));
     box.innerHTML = list.length ? `<table class="adm-table"><thead><tr>${cfg.select ? `<th><input type="checkbox" id="pgAll"></th>` : ''}<th>Order Ref</th><th>Tracking</th><th>Courier</th><th>Customer</th><th>Address</th><th>Product</th><th class="num">COD</th><th>Date</th><th>Status</th>${kind === 'cancel' ? '<th></th>' : ''}</tr></thead><tbody>
-      ${list.map(o => `<tr data-courier="${esc(o.courier)}" data-q="${esc((o.ref + ' ' + o.tracking + ' ' + o.customer + ' ' + o.phone + ' ' + brandOf(o)).toLowerCase())}">${cfg.select ? `<td><input type="checkbox" class="pgSel" value="${esc(o.id)}"></td>` : ''}<td><b>${esc(o.ref)}</b>${IS_STAFF ? `<br><small class="brand-tag">${esc(brandOf(o))}</small>` : ''}${o.loadSheet ? `<br><small>${esc(o.loadSheet)}</small>` : ''}</td><td>${esc(o.tracking) || '—'}</td><td>${esc(o.courier) || '—'}</td>
+      ${list.map(o => `<tr data-courier="${esc(o.courier)}" data-q="${esc((o.ref + ' ' + o.tracking + ' ' + o.customer + ' ' + o.phone + ' ' + brandOf(o)).toLowerCase())}">${cfg.select ? `<td><input type="checkbox" class="pgSel" value="${esc(o.id)}"></td>` : ''}<td><b>${esc(o.ref)}</b>${IS_STAFF ? `<br><small class="brand-tag">${esc(brandOf(o))}</small>` : ''}${o.loadSheet ? `<br><small>${esc(o.loadSheet)}</small>` : ''}</td><td>${esc(o.tracking) || '—'}</td><td>${esc(courierLabel(o.courier)) || '—'}</td>
         <td>${esc(o.customer)}<br><small>${esc(o.phone)}</small></td><td>${orderAddr(o)}</td><td>${esc(o.detail) || '—'}</td><td class="num">${rs(o.amount)}</td><td>${esc(o.date)}</td><td>${statusPill(o.status)}</td>
         ${kind === 'cancel' ? `<td><button class="btn btn-light adm-mini" style="color:var(--red)" data-cancel="${esc(o.id)}">Cancel</button></td>` : ''}</tr>`).join('')}
       </tbody></table>` : `<p class="adm-empty">${cfg.empty}</p>`;
@@ -3115,7 +3119,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     if(!document.getElementById('pgList')) return;
     if(!ls.ok || !ord.ok){ box.innerHTML = '<p class="adm-empty">Load sheets could not be loaded.</p>'; return; }
     box.innerHTML = table(['Load Sheet', 'Date', 'Courier', {t:'Orders', num:1}, {t:'COD Total', num:1}, ''],
-      ls.loadSheets.map(l => `<tr><td><b>${esc(l.id)}</b></td><td>${esc(l.date)}</td><td>${esc(l.courier)}</td><td class="num">${l.orders}</td><td class="num">${rs(l.cod)}</td>
+      ls.loadSheets.map(l => `<tr><td><b>${esc(l.id)}</b></td><td>${esc(l.date)}</td><td>${esc(courierLabel(l.courier))}</td><td class="num">${l.orders}</td><td class="num">${rs(l.cod)}</td>
         <td><button class="btn btn-light adm-mini" data-ls="${esc(l.id)}">Download</button></td></tr>`),
       'No load sheets yet. Create one in Generate Load Sheet.');
     box.querySelectorAll('[data-ls]').forEach(b => b.onclick = () => {
@@ -3141,7 +3145,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       const box = document.getElementById('pgList');
       box.innerHTML = list.length ? `<p class="pg-note">${list.length} orders · Total COD: <b>${rs(list.reduce((t, o) => t + (o.status === 'Cancelled' ? 0 : o.amount), 0))}</b></p>
         <table class="adm-table"><thead><tr><th>Date</th><th>Order Ref</th><th>Tracking</th><th>Courier</th><th>Customer</th><th>Address</th><th>Product</th><th class="num">Items</th><th class="num">Weight</th><th class="num">COD</th><th>Status</th></tr></thead><tbody>
-        ${list.map(o => `<tr><td>${esc(o.date)}</td><td><b>${esc(o.ref)}</b>${IS_STAFF ? `<br><small class="brand-tag">${esc(brandOf(o))}</small>` : ''}</td><td>${esc(o.tracking) || '—'}</td><td>${esc(o.courier) || '—'}</td>
+        ${list.map(o => `<tr><td>${esc(o.date)}</td><td><b>${esc(o.ref)}</b>${IS_STAFF ? `<br><small class="brand-tag">${esc(brandOf(o))}</small>` : ''}</td><td>${esc(o.tracking) || '—'}</td><td>${esc(courierLabel(o.courier)) || '—'}</td>
           <td>${esc(o.customer)}<br><small>${esc(o.phone)}</small></td><td>${orderAddr(o)}</td><td>${esc(o.detail) || '—'}</td><td class="num">${esc(o.items)}</td>
           <td class="num">${o.weight ? esc(o.weight) + ' kg' : '—'}</td><td class="num">${rs(o.amount)}</td><td>${statusPill(o.status)}${o.statusAt ? `<small class="ol-stat-at">Last update: ${esc(o.statusAt)}</small>` : ''}</td></tr>`).join('')}</tbody></table>`
         : '<p class="adm-empty">No orders for this date range / status.</p>';
@@ -3246,7 +3250,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
         // top row: courier logo, order-ref barcode, tracking barcode, destination
         const lg = logos[o.courier];
         if(lg){ const h = 11, w = Math.min(28, h * lg.w / lg.h); pdf.addImage(lg.src, 'JPEG', X, y0 + 1, w, h); }
-        else { pdf.setFont('helvetica', 'bold'); pdf.setFontSize(17); pdf.setTextColor(17, 17, 17); pdf.text(String(o.courier || 'TCL'), X, y0 + 9);
+        else { pdf.setFont('helvetica', 'bold'); pdf.setFontSize(17); pdf.setTextColor(17, 17, 17); pdf.text(String(courierLabel(o.courier) || 'TCL'), X, y0 + 9);
           if(o.courier === 'PostEx'){ pdf.setTextColor(108, 192, 74); pdf.text('.', X + pdf.getTextWidth('PostEx'), y0 + 9); } }
         if(ref){ const b = barcode(ref, 40); pdf.addImage(b.src, 'PNG', X + 32, y0 + 1.5, 36, 7.5); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(6.5); pdf.setTextColor(17, 17, 17); pdf.text(ref, X + 50, y0 + 11.5, {align: 'center'}); }
         if(tn){ const b = barcode(tn, 50); pdf.addImage(b.src, 'PNG', X + 80, y0 + 1, 52, 9.5); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(7); pdf.text(tn, X + 106, y0 + 13, {align: 'center'}); }
@@ -3314,7 +3318,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       };
       header();
       pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5); pdf.setTextColor(17, 17, 17);
-      pdf.text(pdf.splitTextToSize(`Shipper: ${shipper}   ·   Courier: ${ls.courier}   ·   Date: ${ls.date}   ·   Parcels: ${list.length}   ·   Total COD: ${rs(cod)}`, W), X, y + 3);
+      pdf.text(pdf.splitTextToSize(`Shipper: ${shipper}   ·   Courier: ${courierLabel(ls.courier)}   ·   Date: ${ls.date}   ·   Parcels: ${list.length}   ·   Total COD: ${rs(cod)}`, W), X, y + 3);
       y += multi ? 10 : 7;
       tableHead();
       list.forEach((o, i) => {
@@ -3342,7 +3346,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     'Khanewal', 'Hafizabad', 'Kohat', 'Muzaffargarh', 'Khanpur', 'Gojra', 'Bahawalnagar', 'Muridke', 'Pakpattan', 'Chakwal', 'Wah Cantt',
     'Swat', 'Mansehra', 'Muzaffarabad', 'Mirpur', 'Gilgit', 'Gwadar', 'Taxila', 'Vehari', 'Burewala', 'Kamalia', 'Haripur', 'Nowshera', 'Charsadda'];
   const RATIO_PAGE = (perCourier, search) => `<div class="card"><div class="ol-filter">
-      ${perCourier ? `<div class="co-field"><label>Courier</label><select class="input" id="rtCourier"><option value="">All couriers</option><option>PostEx</option><option>CityLine</option></select></div>` : ''}
+      ${perCourier ? `<div class="co-field"><label>Courier</label><select class="input" id="rtCourier"><option value="">All couriers</option><option>PostEx</option><option value="CityLine">TCL</option></select></div>` : ''}
       <div class="co-field"><label>Period</label><select class="input" id="rtDays"><option value="7">Last 7 days</option><option value="15">Last 15 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="0" selected>All time</option></select></div>
       ${search ? `<div class="co-field"><label>Search</label><input class="input" id="rtSearch" placeholder="${search}"></div>` : ''}
     </div><div id="pgList" class="adm-table-wrap"><p class="adm-empty">Loading…</p></div></div>`;
@@ -3368,7 +3372,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       box.innerHTML = table([head, {t:'Delivered', num:1}, {t:'Returned', num:1}, {t:'Total', num:1}, {t:'In Transit', num:1}, 'Delivery Ratio'],
         // ratio of finished parcels only (delivered + returned); parcels still on the way are not part of it
         list.map(r => { const done = r.delivered + r.returned, dp = pct(r.delivered, done), rp = done ? Math.round((100 - dp) * 10) / 10 : 0;
-          return `<tr><td><b>${esc(r.name)}</b></td><td class="num">${r.delivered}</td><td class="num">${r.returned}</td><td class="num">${done}</td>
+          return `<tr><td><b>${esc(kind === 'courier' ? courierLabel(r.name) : r.name)}</b></td><td class="num">${r.delivered}</td><td class="num">${r.returned}</td><td class="num">${done}</td>
             <td class="num">${r.transit ? `<span class="rt-transit">🚚 ${r.transit}</span>` : '<small>0</small>'}</td>
             <td style="min-width:180px">${done ? `<div class="cd-bar rt-bar"><span class="ok" style="width:${dp}%"></span><span class="bad" style="width:${rp}%"></span></div><small>${dp}% delivered · ${rp}% return</small>` : '<small>No delivered / returned yet — all parcels in transit</small>'}</td></tr>`; }),
         'No parcels in this period.');
@@ -3676,7 +3680,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     const r = await authApi('client_invoices');
     if(!document.getElementById('pgList')) return;
     box.innerHTML = r.ok ? table(['CPR / Invoice', 'Courier', 'Date', {t:'Amount', num:1}, 'Status', 'PDF'],
-      r.invoices.map(i => `<tr><td><b>${esc(i.invoiceNo || i.id)}</b></td><td>${esc(i.courier)}</td><td>${esc(i.date)}</td><td class="num">${rs(i.amount)}</td><td>${statusPill(i.status)}</td>
+      r.invoices.map(i => `<tr><td><b>${esc(i.invoiceNo || i.id)}</b></td><td>${esc(courierLabel(i.courier))}</td><td>${esc(i.date)}</td><td class="num">${rs(i.amount)}</td><td>${statusPill(i.status)}</td>
         <td>${/^https:\/\/(drive|docs)\.google\.com\//.test(i.file) ? `<a class="adm-link" href="${esc(i.file)}" target="_blank" rel="noopener">Download</a>` : `<button class="btn btn-light adm-mini" data-cpr="${esc(i.id)}">Download</button>`}</td></tr>`),
       'No CPRs yet. They appear here after each weekly payment.') : '<p class="adm-empty">CPRs could not be loaded.</p>';
     box.querySelectorAll('[data-cpr]').forEach(b => b.onclick = async () => {
@@ -3774,7 +3778,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       const brands = group(o => o.brand !== undefined ? o.brand : brandOf(o));
       body.innerHTML = `<div class="adm-stats">${tile('Total Orders', live.length, '', label + (cancelled ? ` · ${cancelled} cancelled` : ''))}${tile('Booked', live.length - unb, 'green', 'Booked with courier')}
         ${tile('Unbooked', unb, 'red', 'Not booked yet')}${tile('Total COD', rs(cod), 'gold', label)}</div>
-        ${live.length ? split('Courier', group(o => o.courier)) : ''}${brands.length > 1 ? split('Brand', brands) : ''}`;
+        ${live.length ? split('Courier', group(o => courierLabel(o.courier))) : ''}${brands.length > 1 ? split('Brand', brands) : ''}`;
     };
     const pick = k => { preset = k; chips.forEach(c => c.classList.toggle('on', c.dataset.p === k)); };
     chips.forEach(c => c.onclick = () => { pick(c.dataset.p); const r = PRESETS[preset](); from.value = r[0]; to.value = r[1]; draw(); });
