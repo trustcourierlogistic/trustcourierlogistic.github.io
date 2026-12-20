@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TCL Merchant API Integration Guide</title>
+<meta name="robots" content="noindex">
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.5 "Segoe UI", Arial, sans-serif; color: #1c2740; margin: 0; }
+  h1, h2, h3 { color: #0d2b6b; }
+  h1 { font-size: 26pt; margin: 0 0 6px; }
+  h2 { font-size: 15pt; border-bottom: 2px solid #d4a52c; padding-bottom: 4px; margin: 26px 0 10px; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; page-break-after: avoid; }
+  p { margin: 6px 0; }
+  code { font: 9.5pt Consolas, monospace; background: #f1f4fa; padding: 1px 4px; border-radius: 4px; color: #0d2b6b; }
+  pre { font: 9pt/1.45 Consolas, monospace; background: #0d2b6b; color: #eef2fc; padding: 10px 12px; border-radius: 8px; white-space: pre-wrap; word-break: break-all; page-break-inside: avoid; margin: 6px 0 10px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.8pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th { background: #0d2b6b; color: #fff; text-align: left; padding: 6px 7px; font-weight: 600; }
+  td { border-bottom: 1px solid #dfe4ee; padding: 5px 7px; vertical-align: top; }
+  td:first-child code { white-space: nowrap; }
+  .cover { height: 245mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+  .cover img { width: 110px; border-radius: 14px; margin-bottom: 26px; }
+  .cover .sub { font-size: 14pt; color: #5a6787; }
+  .cover .meta { margin-top: 40px; font-size: 10.5pt; color: #3c4866; line-height: 1.8; }
+  .gold { color: #b8860b; }
+  .note { background: #fff8e6; border-left: 4px solid #d4a52c; padding: 8px 12px; border-radius: 6px; margin: 8px 0 12px; font-size: 10pt; }
+  .toc { page-break-after: always; }
+  .toc ol { line-height: 1.9; }
+  .ep { page-break-before: always; }
+  .badge { display: inline-block; font: 700 9pt Consolas, monospace; padding: 2px 8px; border-radius: 5px; color: #fff; background: #1f8a4c; margin-right: 6px; }
+  .badge.post { background: #c56a00; }
+  .req { color: #c0392b; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <img src="../logo.jpg" alt="TCL">
+  <h1>Merchant API<br>Integration Guide</h1>
+  <div class="sub">Trust Courier Logistic (TCL) — API version 1</div>
+  <div class="meta">
+    Website: trustcourierlogistic.com<br>
+    Merchant portal: trustcourierlogistic.com/login<br>
+    Document date: December 2026
+  </div>
+</div>
+
+<div class="toc">
+  <h2>Table of Contents</h2>
+  <ol>
+    <li>Introduction</li>
+    <li>Getting your API key</li>
+    <li>How to call the API (URL, key, request and response format)</li>
+    <li>Error codes</li>
+    <li>Operational Cities API — <code>get-operational-city</code></li>
+    <li>Order Creation API — <code>create-order</code></li>
+    <li>Order Tracking API — <code>track-order</code></li>
+    <li>Bulk Order Tracking API — <code>track-bulk-order</code></li>
+    <li>List Orders API — <code>list-orders</code></li>
+    <li>Payment Status API — <code>payment-status</code></li>
+    <li>Order Cancel API — <code>cancel-order</code></li>
+    <li>Order statuses</li>
+    <li>Code examples (PHP, JavaScript / Node.js, Python)</li>
+    <li>Limits and good practice</li>
+  </ol>
+</div>
+
+<h2>1. Introduction</h2>
+<p>The TCL Merchant API lets your own website, mobile app, ERP or order software work directly with Trust Courier Logistic. With one API key your system can:</p>
+<ul>
+  <li>book cash-on-delivery orders and get the tracking number back at once,</li>
+  <li>track parcels (live status and full history),</li>
+  <li>list your orders, check COD payments and cancel orders before pickup.</li>
+</ul>
+<p>Every order booked through the API appears in your TCL merchant portal (Order Logs, Airway Bills, Load Sheets, Dashboard and Finance) exactly like an order you create by hand, and your customer gets the same WhatsApp message if WhatsApp is connected.</p>
+
+<h2>2. Getting your API key</h2>
+<ol>
+  <li>Log in to the merchant portal at <b>trustcourierlogistic.com/login</b>.</li>
+  <li>Open <b>Setting → TCL API</b>. Your <b>API URL</b> and <b>API Key</b> are shown there with Copy buttons.</li>
+  <li>If this page says the API is not enabled, contact TCL to turn it on for your account.</li>
+</ol>
+<div class="note">Keep the key secret — anyone with it can book and cancel orders on your account. Use it only on your server, never inside web pages or mobile apps that customers can open. If it leaks, press <b>Generate New Key</b> on the same page: the old key stops working at once.</div>
+
+<h2>3. How to call the API</h2>
+<h3>3.1 URL</h3>
+<p>All endpoints use one URL (live):</p>
+<pre>https://script.google.com/macros/s/AKfycbxA0I4yj4ZdvU68Yrk1yyxL9w23aJo7QFPuQmzpzMgSY46oTk2ZKVcGsEMmZ5zEBoEjYw/exec</pre>
+<p>In this guide it is written as <code>{API_URL}</code>. The endpoint is chosen with the <code>endpoint</code> parameter.</p>
+
+<h3>3.2 Sending the API key</h3>
+<p>Send your key as the <code>apiKey</code> parameter — in the query string for GET requests, or inside the JSON body for POST requests. <b>Do not</b> send it as a header: the API does not read headers.</p>
+
+<h3>3.3 GET requests</h3>
+<pre>GET {API_URL}?endpoint=track-order&amp;trackingNumber=CX-123456789&amp;apiKey=YOUR_API_KEY</pre>
+
+<h3>3.4 POST requests</h3>
+<p>Send JSON in the body. <code>Content-Type: application/json</code> or <code>text/plain</code> both work.</p>
+<pre>POST {API_URL}
+{
+  "endpoint": "create-order",
+  "apiKey": "YOUR_API_KEY",
+  "orderRefNumber": "1001",
+  ...
+}</pre>
+
+<h3>3.5 Follow redirects</h3>
+<div class="note">The API server answers every request with an HTTP <b>302 redirect</b> to the result. Your HTTP client must <b>follow redirects</b> (curl: <code>-L</code>; PHP cURL: <code>CURLOPT_FOLLOWLOCATION</code>; Python requests and JavaScript fetch do it by default). For a POST, the redirected request is a GET — this is normal and the order is booked only once.</div>
+
+<h3>3.6 Response format</h3>
+<p>Every response is JSON with the same three fields:</p>
+<table>
+  <tr><th>Parameter</th><th>Explanation</th><th>Data Type</th></tr>
+  <tr><td><code>statusCode</code></td><td>"200" on success; otherwise an error code (see section 4)</td><td>String</td></tr>
+  <tr><td><code>statusMessage</code></td><td>Result in words, e.g. "SUCCESSFULLY OPERATED" or the reason for an error</td><td>String</td></tr>
+  <tr><td><code>dist</code></td><td>The data (object or list). Missing when there is an error</td><td>Object / Array</td></tr>
+</table>
+<div class="note">The HTTP status of the response is always 200. Always check <code>statusCode</code> inside the JSON.</div>
+
+<h2>4. Error codes</h2>
+<table>
+  <tr><th>statusCode</th><th>Meaning</th></tr>
+  <tr><td><code>400</code></td><td>Bad request — a field is missing or wrong. <code>statusMessage</code> says which (e.g. "customerPhone must be a Pakistan mobile number like 03001234567"). Courier rejections are also returned as 400 with the courier's reason.</td></tr>
+  <tr><td><code>401</code></td><td>API key missing, wrong, or turned off.</td></tr>
+  <tr><td><code>404</code></td><td>Unknown endpoint name.</td></tr>
+  <tr><td><code>405</code></td><td>Wrong method — <code>create-order</code> and <code>cancel-order</code> need POST.</td></tr>
+  <tr><td><code>429</code></td><td>Too many requests — more than 120 calls in one minute. Wait a minute and try again.</td></tr>
+  <tr><td><code>500</code></td><td>Server error — please try again. If it keeps happening, contact TCL.</td></tr>
+</table>
+
+<div class="ep">
+<h2>5. Operational Cities API</h2>
+<p><span class="badge">GET</span><code>endpoint=get-operational-city</code></p>
+<p>Lists the delivery cities of a courier. <code>cityName</code> in <code>create-order</code> must be one of these names (upper/lower case does not matter).</p>
+<h3>Request parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Explanation</th><th>Condition</th><th>Data Type</th></tr>
+  <tr><td><code>apiKey</code></td><td>Your API key</td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>courier</code></td><td><code>PostEx</code> or <code>TCL</code>. Blank = the first courier on your account</td><td>Optional</td><td>String</td></tr>
+</table>
+<h3>Request</h3>
+<pre>GET {API_URL}?endpoint=get-operational-city&amp;courier=PostEx&amp;apiKey=YOUR_API_KEY</pre>
+<h3>Response</h3>
+<pre>{
+  "statusCode": "200",
+  "statusMessage": "SUCCESSFULLY OPERATED",
+  "dist": {
+    "courier": "PostEx",
+    "cities": ["Abbottabad", "Faisalabad", "Islamabad", "Karachi", "Lahore", "..."]
+  }
+}</pre>
+</div>
+
+<div class="ep">
+<h2>6. Order Creation API</h2>
+<p><span class="badge post">POST</span><code>endpoint=create-order</code></p>
+<p>Books a cash-on-delivery order with the courier straight away and returns its tracking number. If the courier refuses the order, nothing is saved and the reason is returned — you can correct it and send it again.</p>
+<h3>Request parameters (JSON body)</h3>
+<table>
+  <tr><th>Parameter</th><th>Explanation</th><th>Condition</th><th>Data Type</th></tr>
+  <tr><td><code>endpoint</code></td><td><code>create-order</code></td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>apiKey</code></td><td>Your API key</td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>orderRefNumber</code></td><td>Your own order number. Must be unique in your account — the same number is refused a second time, so a retry never makes a double parcel</td><td class="req">Mandatory</td><td>String (max 60)</td></tr>
+  <tr><td><code>invoicePayment</code></td><td>COD amount to collect from the customer (Rs). 0 for prepaid orders</td><td class="req">Mandatory</td><td>Number</td></tr>
+  <tr><td><code>customerName</code></td><td>Customer's full name</td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>customerPhone</code></td><td>Customer's mobile. <code>03001234567</code>, <code>+923001234567</code> and <code>923001234567</code> are all accepted</td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>cityName</code></td><td>Delivery city, from <code>get-operational-city</code></td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>deliveryAddress</code></td><td>Customer's full delivery address</td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>courier</code></td><td><code>PostEx</code> or <code>TCL</code>. Blank = the first courier on your account</td><td>Optional</td><td>String</td></tr>
+  <tr><td><code>items</code></td><td>Number of pieces. Default 1</td><td>Optional</td><td>Number</td></tr>
+  <tr><td><code>bookingWeight</code></td><td>Weight in kg (e.g. 0.5, 1, 2.5). Default 1. The courier's scanned weight is used for the final charges</td><td>Optional</td><td>Number</td></tr>
+  <tr><td><code>orderDetail</code></td><td>Products, quantity, SKU</td><td>Optional</td><td>String</td></tr>
+  <tr><td><code>transactionNotes</code></td><td>Note for the courier rider</td><td>Optional</td><td>String</td></tr>
+  <tr><td><code>pickupCity</code></td><td>Pickup city. Default = City in your Business Profile</td><td>Optional</td><td>String</td></tr>
+  <tr><td><code>pickupAddress</code></td><td>Pickup address. Default = Business Address in your Business Profile</td><td>Optional</td><td>String</td></tr>
+  <tr><td><code>returnCity</code></td><td>Return city, if different from pickup</td><td>Optional</td><td>String</td></tr>
+  <tr><td><code>returnAddress</code></td><td>Return address, if different from pickup</td><td>Optional</td><td>String</td></tr>
+</table>
+<h3>Request</h3>
+<pre>POST {API_URL}
+{
+  "endpoint": "create-order",
+  "apiKey": "YOUR_API_KEY",
+  "orderRefNumber": "1001",
+  "invoicePayment": 2450,
+  "customerName": "Ali Raza",
+  "customerPhone": "03001234567",
+  "cityName": "Lahore",
+  "deliveryAddress": "House 12, Street 4, Model Town",
+  "courier": "PostEx",
+  "items": 2,
+  "bookingWeight": 1,
+  "orderDetail": "2 x Toy Car (SKU TC-01)",
+  "transactionNotes": "Call before delivery"
+}</pre>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Explanation</th><th>Data Type</th></tr>
+  <tr><td><code>trackingNumber</code></td><td>The courier's tracking number. Use it on trustcourierlogistic.com (Track Your Parcel) and in the other endpoints</td><td>String</td></tr>
+  <tr><td><code>orderRefNumber</code></td><td>Your order number</td><td>String</td></tr>
+  <tr><td><code>courier</code></td><td>PostEx or TCL</td><td>String</td></tr>
+  <tr><td><code>orderStatus</code></td><td>Status right after booking — normally <code>Booked</code> (waiting for pickup)</td><td>String</td></tr>
+  <tr><td><code>orderDate</code></td><td>Booking date, YYYY-MM-DD (Pakistan time)</td><td>String</td></tr>
+</table>
+<h3>Response</h3>
+<pre>{
+  "statusCode": "200",
+  "statusMessage": "ORDER HAS BEEN CREATED",
+  "dist": {
+    "trackingNumber": "CX-123456789",
+    "orderRefNumber": "1001",
+    "courier": "PostEx",
+    "orderStatus": "Booked",
+    "orderDate": "2026-12-20"
+  }
+}</pre>
+<h3>Error example</h3>
+<pre>{ "statusCode": "400", "statusMessage": "An order with this orderRefNumber already exists" }</pre>
+</div>
+
+<div class="ep">
+<h2>7. Order Tracking API</h2>
+<p><span class="badge">GET</span><code>endpoint=track-order</code></p>
+<p>Live status and every step of one parcel, straight from the courier (refreshed at most every 5 minutes).</p>
+<h3>Request parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Explanation</th><th>Condition</th><th>Data Type</th></tr>
+  <tr><td><code>apiKey</code></td><td>Your API key</td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>trackingNumber</code></td><td>Tracking number</td><td class="req">Mandatory*</td><td>String</td></tr>
+  <tr><td><code>orderRefNumber</code></td><td>Your order number, instead of trackingNumber</td><td>Optional*</td><td>String</td></tr>
+</table>
+<p>* Send one of the two.</p>
+<h3>Request</h3>
+<pre>GET {API_URL}?endpoint=track-order&amp;trackingNumber=CX-123456789&amp;apiKey=YOUR_API_KEY</pre>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Explanation</th><th>Data Type</th></tr>
+  <tr><td><code>trackingNumber</code>, <code>orderRefNumber</code></td><td>Tracking number and your order number</td><td>String</td></tr>
+  <tr><td><code>orderDate</code></td><td>Booking date (YYYY-MM-DD)</td><td>String</td></tr>
+  <tr><td><code>courier</code></td><td>PostEx or TCL</td><td>String</td></tr>
+  <tr><td><code>transactionStatus</code></td><td>Current status (see section 12)</td><td>String</td></tr>
+  <tr><td><code>statusUpdatedAt</code></td><td>When the status last changed</td><td>String</td></tr>
+  <tr><td><code>customerName</code>, <code>customerPhone</code>, <code>cityName</code>, <code>deliveryAddress</code></td><td>Customer details as booked</td><td>String</td></tr>
+  <tr><td><code>invoicePayment</code></td><td>COD amount</td><td>Number</td></tr>
+  <tr><td><code>items</code>, <code>bookingWeight</code></td><td>Pieces and weight (kg)</td><td>Number</td></tr>
+  <tr><td><code>orderDetail</code>, <code>transactionNotes</code></td><td>As booked</td><td>String</td></tr>
+  <tr><td><code>pickupCity</code>, <code>pickupAddress</code></td><td>Pickup details</td><td>String</td></tr>
+  <tr><td><code>loadSheet</code></td><td>Load sheet ID, once the parcel is on a load sheet</td><td>String</td></tr>
+  <tr><td><code>transactionStatusHistory</code></td><td>Every step, oldest first: <code>status</code>, <code>time</code> (YYYY-MM-DD HH:MM), <code>detail</code></td><td>Array</td></tr>
+</table>
+<h3>Response</h3>
+<pre>{
+  "statusCode": "200",
+  "statusMessage": "SUCCESSFULLY OPERATED",
+  "dist": {
+    "trackingNumber": "CX-123456789",
+    "orderRefNumber": "1001",
+    "orderDate": "2026-12-20",
+    "courier": "PostEx",
+    "transactionStatus": "Out For Delivery",
+    "statusUpdatedAt": "2026-12-22 09:40",
+    "customerName": "Ali Raza",
+    "customerPhone": "03001234567",
+    "cityName": "Lahore",
+    "deliveryAddress": "House 12, Street 4, Model Town",
+    "invoicePayment": 2450,
+    "items": 2,
+    "bookingWeight": 1,
+    "orderDetail": "2 x Toy Car (SKU TC-01)",
+    "transactionNotes": "Call before delivery",
+    "pickupCity": "Lahore",
+    "pickupAddress": "Shop 5, Hall Road",
+    "loadSheet": "LS-...",
+    "transactionStatusHistory": [
+      { "status": "At Merchant's Warehouse", "time": "2026-12-20 14:02", "detail": "" },
+      { "status": "Arrived at facility", "time": "2026-12-21 18:15", "detail": "" },
+      { "status": "Out For Delivery", "time": "2026-12-22 09:40", "detail": "" }
+    ]
+  }
+}</pre>
+</div>
+
+<div class="ep">
+<h2>8. Bulk Order Tracking API</h2>
+<p><span class="badge">GET</span><span class="badge post">POST</span><code>endpoint=track-bulk-order</code></p>
+<p>Status of up to <b>50</b> parcels in one call. Statuses here are the ones TCL saved at its last courier sync (every 10–30 minutes); for the live history of one parcel use <code>track-order</code>.</p>
+<h3>Request parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Explanation</th><th>Condition</th><th>Data Type</th></tr>
+  <tr><td><code>apiKey</code></td><td>Your API key</td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>trackingNumbers</code></td><td>Tracking numbers: a JSON list (POST) or comma separated (GET)</td><td class="req">Mandatory</td><td>Array of String</td></tr>
+</table>
+<h3>Request</h3>
+<pre>POST {API_URL}
+{
+  "endpoint": "track-bulk-order",
+  "apiKey": "YOUR_API_KEY",
+  "trackingNumbers": ["CX-123456789", "CX-123456790"]
+}
+
+GET {API_URL}?endpoint=track-bulk-order&amp;trackingNumbers=CX-123456789,CX-123456790&amp;apiKey=YOUR_API_KEY</pre>
+<h3>Response</h3>
+<p>A list with one entry per tracking number, in the same order, each with the fields of <code>track-order</code> (without <code>transactionStatusHistory</code>). A number that is not yours or does not exist comes back as <code>{"trackingNumber": "...", "error": "Order not found"}</code>.</p>
+<pre>{
+  "statusCode": "200",
+  "statusMessage": "SUCCESSFULLY OPERATED",
+  "dist": [
+    { "trackingNumber": "CX-123456789", "orderRefNumber": "1001", "transactionStatus": "Delivered", "...": "..." },
+    { "trackingNumber": "CX-123456790", "error": "Order not found" }
+  ]
+}</pre>
+</div>
+
+<div class="ep">
+<h2>9. List Orders API</h2>
+<p><span class="badge">GET</span><code>endpoint=list-orders</code></p>
+<p>All your orders booked between two dates (both included, Pakistan time), newest last.</p>
+<h3>Request parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Explanation</th><th>Condition</th><th>Data Type</th></tr>
+  <tr><td><code>apiKey</code></td><td>Your API key</td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>startDate</code></td><td>From date, YYYY-MM-DD</td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>endDate</code></td><td>To date, YYYY-MM-DD. At most 93 days after startDate</td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>status</code></td><td>Only orders with this status, e.g. <code>Delivered</code>, <code>Booked</code>, <code>Cancelled</code></td><td>Optional</td><td>String</td></tr>
+</table>
+<h3>Request</h3>
+<pre>GET {API_URL}?endpoint=list-orders&amp;startDate=2026-12-01&amp;endDate=2026-12-20&amp;apiKey=YOUR_API_KEY</pre>
+<h3>Response</h3>
+<p>A list of orders, each with the same fields as <code>track-order</code> (without history).</p>
+<pre>{
+  "statusCode": "200",
+  "statusMessage": "SUCCESSFULLY OPERATED",
+  "dist": [
+    { "trackingNumber": "CX-123456789", "orderRefNumber": "1001", "orderDate": "2026-12-20",
+      "courier": "PostEx", "transactionStatus": "Booked", "invoicePayment": 2450, "...": "..." }
+  ]
+}</pre>
+</div>
+
+<div class="ep">
+<h2>10. Payment Status API</h2>
+<p><span class="badge">GET</span><code>endpoint=payment-status</code></p>
+<p>The money side of one parcel: COD, TCL's delivery charges and taxes, the net amount payable to you, and whether TCL has paid it.</p>
+<h3>Request parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Explanation</th><th>Condition</th><th>Data Type</th></tr>
+  <tr><td><code>apiKey</code></td><td>Your API key</td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>trackingNumber</code></td><td>Tracking number (or <code>orderRefNumber</code> instead)</td><td class="req">Mandatory</td><td>String</td></tr>
+</table>
+<h3>Request</h3>
+<pre>GET {API_URL}?endpoint=payment-status&amp;trackingNumber=CX-123456789&amp;apiKey=YOUR_API_KEY</pre>
+<h3>Response parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Explanation</th><th>Data Type</th></tr>
+  <tr><td><code>transactionStatus</code></td><td>Parcel status</td><td>String</td></tr>
+  <tr><td><code>invoicePayment</code></td><td>COD amount (0 for returned parcels)</td><td>Number</td></tr>
+  <tr><td><code>deliveryCharges</code></td><td>TCL delivery charges</td><td>Number</td></tr>
+  <tr><td><code>gst</code></td><td>GST on the charges</td><td>Number</td></tr>
+  <tr><td><code>govtTax</code></td><td>Government tax</td><td>Number</td></tr>
+  <tr><td><code>netPayable</code></td><td>Amount payable to you = COD − charges − GST − tax</td><td>Number</td></tr>
+  <tr><td><code>bookingWeight</code></td><td>Weight used for the charges (kg)</td><td>Number</td></tr>
+  <tr><td><code>paymentStatus</code></td><td><code>Pending</code> or <code>Paid</code></td><td>String</td></tr>
+  <tr><td><code>settledDate</code></td><td>Date TCL paid you, when Paid</td><td>String</td></tr>
+</table>
+<h3>Response</h3>
+<pre>{
+  "statusCode": "200",
+  "statusMessage": "SUCCESSFULLY OPERATED",
+  "dist": {
+    "trackingNumber": "CX-123456789", "orderRefNumber": "1001", "transactionStatus": "Delivered",
+    "invoicePayment": 2450, "deliveryCharges": 300, "gst": 48, "govtTax": 0, "netPayable": 2102,
+    "bookingWeight": 1, "paymentStatus": "Paid", "settledDate": "2026-12-27"
+  }
+}</pre>
+</div>
+
+<div class="ep">
+<h2>11. Order Cancel API</h2>
+<p><span class="badge post">POST</span><code>endpoint=cancel-order</code></p>
+<p>Cancels an order that the courier has not picked up yet. Once the parcel is with the courier it can no longer be cancelled; ask for a return from the merchant portal instead (Requests → Request for Return).</p>
+<h3>Request parameters (JSON body)</h3>
+<table>
+  <tr><th>Parameter</th><th>Explanation</th><th>Condition</th><th>Data Type</th></tr>
+  <tr><td><code>endpoint</code></td><td><code>cancel-order</code></td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>apiKey</code></td><td>Your API key</td><td class="req">Mandatory</td><td>String</td></tr>
+  <tr><td><code>trackingNumber</code></td><td>Tracking number (or <code>orderRefNumber</code> instead)</td><td class="req">Mandatory</td><td>String</td></tr>
+</table>
+<h3>Request</h3>
+<pre>POST {API_URL}
+{ "endpoint": "cancel-order", "apiKey": "YOUR_API_KEY", "trackingNumber": "CX-123456789" }</pre>
+<h3>Response</h3>
+<pre>{
+  "statusCode": "200",
+  "statusMessage": "ORDER HAS BEEN CANCELLED",
+  "dist": { "trackingNumber": "CX-123456789", "orderRefNumber": "1001" }
+}</pre>
+</div>
+
+<div class="ep">
+<h2>12. Order statuses</h2>
+<p><code>transactionStatus</code> is the courier's own status wording. The ones you will see most:</p>
+<table>
+  <tr><th>Status</th><th>Meaning</th></tr>
+  <tr><td><code>Booked</code></td><td>Booked with the courier, waiting for pickup (un-dispatched)</td></tr>
+  <tr><td><code>Received at TCL office</code> / <code>At PostEx Warehouse</code></td><td>Parcel received by the courier</td></tr>
+  <tr><td><code>In Transit</code> / <code>Arrived at TCL facility</code> / <code>Departed from TCL facility</code></td><td>On the way</td></tr>
+  <tr><td><code>Out For Delivery</code></td><td>With the rider for delivery</td></tr>
+  <tr><td><code>Attempted</code> / <code>Delivery Under Review</code></td><td>Delivery tried but not done yet</td></tr>
+  <tr><td><code>Delivered</code></td><td>Delivered to the customer — COD will be paid to you</td></tr>
+  <tr><td><code>Out For Return</code> / <code>RTO</code></td><td>Coming back to you</td></tr>
+  <tr><td><code>Returned</code> / <code>RTS</code></td><td>Returned to you</td></tr>
+  <tr><td><code>Cancelled</code></td><td>Cancelled before pickup</td></tr>
+</table>
+<div class="note">Treat any status that starts with "Delivered" as delivered, and "Returned" / "RTS" as returned. Everything else is still on the way.</div>
+</div>
+
+<div class="ep">
+<h2>13. Code examples</h2>
+<h3>PHP (cURL)</h3>
+<pre>&lt;?php
+$apiUrl = 'API_URL_FROM_PORTAL';
+$apiKey = 'YOUR_API_KEY';
+
+$order = [
+  'endpoint' =&gt; 'create-order', 'apiKey' =&gt; $apiKey,
+  'orderRefNumber' =&gt; '1001', 'invoicePayment' =&gt; 2450,
+  'customerName' =&gt; 'Ali Raza', 'customerPhone' =&gt; '03001234567',
+  'cityName' =&gt; 'Lahore', 'deliveryAddress' =&gt; 'House 12, Street 4, Model Town',
+];
+$ch = curl_init($apiUrl);
+curl_setopt_array($ch, [
+  CURLOPT_POST =&gt; true,
+  CURLOPT_POSTFIELDS =&gt; json_encode($order),
+  CURLOPT_HTTPHEADER =&gt; ['Content-Type: application/json'],
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_FOLLOWLOCATION =&gt; true,          // required
+  CURLOPT_POSTREDIR =&gt; 0,
+]);
+$res = json_decode(curl_exec($ch), true);
+if ($res['statusCode'] === '200') echo 'Tracking: ' . $res['dist']['trackingNumber'];
+else echo 'Error: ' . $res['statusMessage'];</pre>
+
+<h3>JavaScript / Node.js (server side)</h3>
+<pre>const API_URL = 'API_URL_FROM_PORTAL', API_KEY = 'YOUR_API_KEY';
+
+// track one parcel
+const r = await fetch(`${API_URL}?endpoint=track-order&amp;trackingNumber=CX-123456789&amp;apiKey=${API_KEY}`);
+const data = await r.json();
+console.log(data.dist.transactionStatus);
+
+// book an order
+const res = await fetch(API_URL, {
+  method: 'POST',
+  headers: { 'Content-Type': 'text/plain' },
+  body: JSON.stringify({ endpoint: 'create-order', apiKey: API_KEY, orderRefNumber: '1001',
+    invoicePayment: 2450, customerName: 'Ali Raza', customerPhone: '03001234567',
+    cityName: 'Lahore', deliveryAddress: 'House 12, Street 4, Model Town' })
+}).then(r =&gt; r.json());</pre>
+
+<h3>Python (requests)</h3>
+<pre>import requests
+API_URL, API_KEY = "API_URL_FROM_PORTAL", "YOUR_API_KEY"
+
+r = requests.get(API_URL, params={"endpoint": "list-orders", "startDate": "2026-12-01",
+                                  "endDate": "2026-12-20", "apiKey": API_KEY}).json()
+for o in r.get("dist", []):
+    print(o["trackingNumber"], o["transactionStatus"])</pre>
+</div>
+
+<h2>14. Limits and good practice</h2>
+<ul>
+  <li>At most <b>120 calls per minute</b> per account. Bulk tracking takes up to 50 numbers per call.</li>
+  <li>Don't call <code>track-order</code> for every order every few minutes. Statuses change a few times a day; checking with <code>track-bulk-order</code> or <code>list-orders</code> once every 1–2 hours is enough.</li>
+  <li>Keep <code>orderRefNumber</code> unique. If a <code>create-order</code> call times out, send the same request again: if the first one went through you get "already exists", never a second parcel.</li>
+  <li>Make the API call from your server. Never put the API key in a web page or mobile app.</li>
+  <li>Labels (airway bills) and load sheets are printed from the merchant portal: Cash on Delivery → Airway Bills / Generate Load Sheet.</li>
+</ul>
+<p style="margin-top:22px">For help with the integration, contact Trust Courier Logistic on WhatsApp or through trustcourierlogistic.com.</p>
+
+</body>
+</html>

@@ -930,6 +930,12 @@
 .rt-transit{display:inline-block;padding:2px 9px;border-radius:20px;background:#fff4d6;color:#8a5a00;font-weight:700;font-size:13px;white-space:nowrap}
 .wa-state{display:inline-block;font-weight:700;padding:8px 14px;border-radius:10px;background:#f3f5fa;color:#6b7a99;margin-bottom:10px}
 .wa-state.on{background:#e6f4ec;color:#1f8a4c}
+.api-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
+.api-row code{flex:1;min-width:220px;font:600 13px/1.5 Consolas,monospace;background:#f3f5fa;border:1px solid #dde3ef;border-radius:10px;padding:10px 12px;word-break:break-all;color:#0d2b6b}
+.api-pre{font:12.5px/1.55 Consolas,monospace;background:#0d2b6b;color:#e8eefc;border-radius:12px;padding:14px 16px;overflow:auto;white-space:pre;margin:6px 0 14px}
+.api-eps{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:14px}
+.api-eps td,.api-eps th{border-bottom:1px solid #e6eaf2;padding:8px 6px;text-align:left;vertical-align:top}
+.api-eps code{font:600 13px Consolas,monospace;color:#0d2b6b}
 .wa-steps{margin:6px 0 16px;padding-left:22px;line-height:1.8}
 .wa-soon{margin-top:12px;background:#fff8e6;border-radius:10px;padding:10px 12px}
 .wa-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
@@ -1363,7 +1369,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
         <div class="menu-item no-staff">
           <button class="menu-link" onclick="toggleMenu(this)">Setting <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="mega">
-            <div class="mega-intro"><h4>Setting</h4><p>Manage your business profile, password, bank account and Shopify integration.</p></div>
+            <div class="mega-intro"><h4>Setting</h4><p>Manage your business profile, password, bank account, Shopify and the TCL API.</p></div>
             <div class="mega-col">
               <h5>Account</h5>
               <a href="#" data-go="Business Profile">Business Profile</a>
@@ -1374,6 +1380,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
               <h5>Integration</h5>
               <a href="#" data-go="Shopify Integration">Shopify Integration</a>
               <a href="#" data-go="Shopify Orders">Shopify Orders</a>
+              <a href="#" data-go="TCL API">TCL API</a>
             </div>
           </div>
         </div>
@@ -1865,7 +1872,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     'Again Airway Bill':'Cash on Delivery','Un-Dispatched Orders':'Cash on Delivery',
     'Total Orders':'Dashboard','Delivered Orders':'Dashboard','Returned Orders':'Dashboard','In Transit Orders':'Dashboard','Delivery Failed Orders':'Dashboard','Payment Pending Orders':'Dashboard','Payment Settled Orders':'Dashboard',
     'Load Sheet Logs':'Cash on Delivery','Cash Payment Receipts (CPR)':'Cash on Delivery','New Packaging Request':'Cash on Delivery','Packaging Logs':'Cash on Delivery',
-    'Finance Report':'Cash on Delivery','Shopify Orders':'Setting',
+    'Finance Report':'Cash on Delivery','Shopify Orders':'Setting','TCL API':'Setting',
     'Re-attempt Order':'Requests','Request for Return':'Requests','Request Logs':'Requests',
     'Connect WhatsApp':'WhatsApp','Message Format':'WhatsApp','Message Logs':'WhatsApp',
     'Courier Delivery Check':'Delivery Ratio','Cities Delivery Check':'Delivery Ratio','Product Delivery Check':'Delivery Ratio'
@@ -1971,6 +1978,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     'Connect WhatsApp': () => `<div class="card" id="waBox"><p class="adm-empty">Loading…</p></div>`,
     'Message Format': () => `<div class="card" id="waBox"><p class="adm-empty">Loading…</p></div>`,
     'Message Logs': () => `<div class="card" id="waBox"><p class="adm-empty">Loading…</p></div>`,
+    'TCL API': () => `<div class="card" id="apiBox"><p class="adm-empty">Loading…</p></div>`,
     'Shopify Integration': () => `<form class="card co-form" id="spForm" novalidate><h3 class="co-title">Shopify Integration</h3>
       <p class="pg-note" id="spState">Loading…</p>
       <p class="pg-note">After connecting your store, the <b>Shopify Orders</b> page shows your open store orders. Only the orders you select are booked, and in Shopify they are marked <b>Fulfilled</b> with the tracking number. Nothing is booked automatically.</p>
@@ -2036,6 +2044,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
     'Connect WhatsApp': () => initWaConnect(),
     'Message Format': () => initWaFormat(),
     'Message Logs': () => initWaLogs(),
+    'TCL API': () => initApiPage(),
     'Shopify Orders': () => initShopifyOrders(),
     'Finance Report': () => initFinanceReport(),
     'Courier Delivery Check': () => initRatioPage('courier'),
@@ -2684,6 +2693,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
               <div><b class="cs-name">${esc(c.client)}</b><br><small>${esc(c.id)}${c.sheet ? ' · Sheet: ' + esc(c.sheet) : ''}</small></div>
               <div class="cs-ticks"><span>Company assign:</span>${COS.map(k => `<label><input type="checkbox" data-cour="${k}" ${on(c, k) ? 'checked' : ''}> ${k}</label>`).join('')}</div>
               <div class="cs-ticks"><span>WhatsApp:</span><label class="cs-wa"><input type="checkbox" data-wa ${c.whatsapp ? 'checked' : ''}> Allow</label>${c.whatsappNumber ? `<small class="cs-wa-on">✅ ${esc(waShow(c.whatsappNumber))}</small>` : ''}</div>
+              <div class="cs-ticks"><span>TCL API:</span><label class="cs-wa"><input type="checkbox" data-api ${c.api ? 'checked' : ''}> Allow</label></div>
               <button class="btn btn-navy adm-mini" data-save>Save</button>
             </div>
             <div class="cs-wa-box ${c.whatsapp ? '' : 'hidden'}">
@@ -2727,6 +2737,15 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
           else wa.checked = !wa.checked;
           card.querySelector('.cs-wa-box').classList.toggle('hidden', !wa.checked);
           wa.disabled = false;
+        };
+        // TCL API allow saves at once; the client then sees its key in Setting → TCL API
+        const ap = card.querySelector('[data-api]');
+        if(ap) ap.onchange = async () => {
+          ap.disabled = true;
+          const r = await admCall('admin_merchant_api_allow', {clientId: card.dataset.id, allow: ap.checked});
+          if(r) toast(ap.checked ? 'TCL API allowed for ' + card.querySelector('.cs-name').textContent + '. The key is in their Setting → TCL API.' : 'TCL API turned off for ' + card.querySelector('.cs-name').textContent + '.');
+          else ap.checked = !ap.checked;
+          ap.disabled = false;
         };
         const ws = card.querySelector('[data-wsave]');
         if(ws) ws.onclick = async () => {
@@ -3427,6 +3446,52 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
       finally{ busy(btn, false, 'Excel'); }
     };
     load();
+  }
+
+  /* ---------- TCL API: the client's own key for connecting its website or software ---------- */
+  async function initApiPage(){
+    const box = document.getElementById('apiBox'), page = curPage;
+    const r = await authApi('client_api');
+    if(!document.getElementById('apiBox') || curPage !== page) return;
+    if(!r.ok){ box.innerHTML = '<p class="adm-empty">API settings could not be loaded.</p>'; return; }
+    if(!r.allowed){ box.innerHTML = '<div class="empty"><h3>TCL API is not enabled for your account</h3><p>Please contact Trust Courier Logistic to turn on the API for your account.</p></div>'; return; }
+    const mask = k => k.slice(0, 8) + '•'.repeat(24) + k.slice(-6);
+    const copy = (t, msg) => navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast(msg), () => toast('Copy failed — select and copy it.')) : toast('Select and copy it.');
+    const eg = `curl -L "${r.url}?endpoint=track-order&trackingNumber=YOUR_TRACKING&apiKey=YOUR_API_KEY"`;
+    box.innerHTML = `<h3 class="co-title">TCL API</h3>
+      <div class="wa-state on">✅ API enabled</div>
+      <p class="pg-note">Connect your own website, app or software to TCL. With this API it can book orders, track parcels, cancel orders, list orders and check payments, just like the PostEx API. Give the key only to your developer.</p>
+      <label><b>API URL</b></label>
+      <div class="api-row"><code>${esc(r.url)}</code><button class="btn btn-light adm-mini" type="button" id="apiCopyUrl">Copy</button></div>
+      <label><b>Your API Key</b> <small>(created ${esc(r.created || '')})</small></label>
+      <div class="api-row"><code id="apiKey">${esc(mask(r.key))}</code>
+        <button class="btn btn-light adm-mini" type="button" id="apiShow">Show</button>
+        <button class="btn btn-gold adm-mini" type="button" id="apiCopy">Copy Key</button></div>
+      <table class="api-eps"><tr><th>Endpoint</th><th>Method</th><th>What it does</th></tr>
+        <tr><td><code>get-operational-city</code></td><td>GET</td><td>Delivery cities of a courier</td></tr>
+        <tr><td><code>create-order</code></td><td>POST</td><td>Book a new order, returns the tracking number</td></tr>
+        <tr><td><code>track-order</code></td><td>GET</td><td>Live status and full history of one parcel</td></tr>
+        <tr><td><code>track-bulk-order</code></td><td>GET / POST</td><td>Status of up to 50 parcels at once</td></tr>
+        <tr><td><code>list-orders</code></td><td>GET</td><td>Your orders between two dates</td></tr>
+        <tr><td><code>payment-status</code></td><td>GET</td><td>COD, charges, net payable and paid / pending</td></tr>
+        <tr><td><code>cancel-order</code></td><td>POST</td><td>Cancel an order before pickup</td></tr></table>
+      <label><b>Example</b></label>
+      <div class="api-pre">${esc(eg)}</div>
+      <p class="pg-note">Couriers on your account: <b>${esc((r.couriers || []).join(', '))}</b>. Full details, fields and examples: <a class="adm-link" href="${esc(r.guide)}" target="_blank" rel="noopener">TCL API Integration Guide (PDF)</a></p>
+      <p class="pg-note">If the key is ever shared by mistake, make a new one. The old key stops working at once.</p>
+      <button class="btn btn-light" type="button" id="apiNew">Generate New Key</button>`;
+    let shown = false, key = r.key;
+    document.getElementById('apiShow').onclick = e => { shown = !shown; document.getElementById('apiKey').textContent = shown ? key : mask(key); e.currentTarget.textContent = shown ? 'Hide' : 'Show'; };
+    document.getElementById('apiCopy').onclick = () => copy(key, 'API key copied.');
+    document.getElementById('apiCopyUrl').onclick = () => copy(r.url, 'API URL copied.');
+    document.getElementById('apiNew').onclick = async e => {
+      if(!confirm('Make a new API key? The old key will stop working at once, so your website must be updated with the new key.')) return;
+      const btn = e.currentTarget; btn.disabled = true;
+      const res = await authApi('client_api_regenerate');
+      btn.disabled = false;
+      if(res.ok){ key = res.key; shown = true; document.getElementById('apiKey').textContent = key; document.getElementById('apiShow').textContent = 'Hide'; toast('New API key made. Update it on your website.'); }
+      else toast('Could not make a new key.');
+    };
   }
 
   /* ---------- Shopify: connect the store, then pick orders to book ---------- */
