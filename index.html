@@ -2291,6 +2291,7 @@ src="https://www.facebook.com/tr?id=3016620438704407&ev=PageView&noscript=1"/></
   function admStatsHtml(d, stat, signed){
     const s = d.stats, per = !!d.period, p = admPeriodText();
     return [
+      s.ordersSent == null ? '' : stat('Total Orders Sent', Number(s.ordersSent).toLocaleString('en-US'), 'gold', p + (s.ordersWaiting ? ' · ' + s.ordersWaiting + ' more booked, not picked up' : '')),
       stat('Total Clients', s.totalClients, '', s.pendingClients ? s.pendingClients + ' awaiting approval' : 'Active clients'),
       stat('Expense', rs(s.expense), 'red', per ? p : 'All time'),
       stat('Courier Payment Received', rs(s.courierReceived), 'green', per ? p + ' · courier invoices' : 'Uploaded courier invoices'),
