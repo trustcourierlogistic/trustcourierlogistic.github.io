@@ -1,15 +1,481 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
+<meta name="robots" content="noindex,nofollow">
+<base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>Parcel Control Center</title>
-<meta http-equiv="refresh" content="0; url=https://script.google.com/macros/s/AKfycbySfqbTo1roqZAWVt_ecKzVrcRhcXZ-ajw0I3gEBqqKlJVIEez8PXeHvId34_SzVZlLYg/exec">
-<script>location.replace("https://script.google.com/macros/s/AKfycbySfqbTo1roqZAWVt_ecKzVrcRhcXZ-ajw0I3gEBqqKlJVIEez8PXeHvId34_SzVZlLYg/exec");</script>
-<style>body{font-family:system-ui,sans-serif;background:#0f1115;color:#e8eaed;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}a{color:#7aa2ff}</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parcel control center</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f5f6f8;--panel:#fff;--text:#15181e;--muted:#5d6472;--line:#e2e5ea;--chip:#eef1f5;--accent:#2457d6;--ok:#147a3b;--warn:#a85a06;--bad:#b42020;--info:#0b6e86;--hi:#fff7e0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111317;--panel:#1a1d23;--text:#e8eaef;--muted:#9aa1ae;--line:#2b2f37;--chip:#252932;--accent:#6b93ff;--ok:#4cc27a;--warn:#f0a548;--bad:#f06a6a;--info:#4cc0db;--hi:#2d2714}}
+:root[data-theme="dark"]{--bg:#111317;--panel:#1a1d23;--text:#e8eaef;--muted:#9aa1ae;--line:#2b2f37;--chip:#252932;--accent:#6b93ff;--ok:#4cc27a;--warn:#f0a548;--bad:#f06a6a;--info:#4cc0db;--hi:#2d2714}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+header{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.hwrap{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.brand{font-weight:700;font-size:16px;margin-right:auto}
+nav{max-width:1280px;margin:0 auto;padding:0 16px 8px;display:flex;gap:4px;overflow-x:auto}
+nav button,nav a{background:none;border:0;padding:7px 12px;border-radius:8px;color:var(--muted);font:inherit;cursor:pointer;white-space:nowrap;text-decoration:none}
+nav button.on{background:var(--chip);color:var(--text);font-weight:600}
+main{max-width:1280px;margin:0 auto;padding:16px}
+h2{font-size:18px;margin:4px 0 12px}h3{font-size:15px;margin:0 0 10px}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi{cursor:pointer;transition:border-color .15s}.kpi:hover{border-color:var(--accent)}
+.kpi .n{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}.kpi .l{color:var(--muted);font-size:12.5px}
+.two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-top:12px}
+.muted{color:var(--muted)}.small{font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap}
+.tw{overflow-x:auto}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--chip);white-space:nowrap}
+.s-booked{color:var(--muted)}.s-transit{color:var(--info)}.s-ofd{color:var(--accent)}.s-failed{color:var(--bad)}.s-returning{color:var(--warn)}.s-returned{color:var(--warn)}.s-delivered{color:var(--ok)}.s-cancelled{color:var(--muted)}
+.days{font-weight:700;font-variant-numeric:tabular-nums}.days.hot{color:var(--bad)}
+.btn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:6px 11px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.wa{color:var(--ok)}.btn.sm{padding:3px 8px;font-size:12px}.btn:disabled{opacity:.6;cursor:wait}
+input,select,textarea{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{height:8px;border-radius:4px;background:var(--chip);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--bad)}
+.track{font-weight:600;font-family:ui-monospace,Consolas,monospace}
+.next{background:var(--hi);border-radius:8px;padding:8px 10px;font-size:12.5px}
+.tl{list-style:none;margin:0;padding:0}.tl li{border-left:2px solid var(--line);padding:0 0 12px 14px;position:relative}
+.tl li::before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.tl li.act::before{background:var(--accent)}.tl li.f::before{background:var(--bad)}.tl li.d::before{background:var(--ok)}
+.info{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.info div b{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.road h3{margin-top:4px}.road ol,.road ul{margin:4px 0 0;padding-left:20px}.road li{margin:3px 0}
+.flag{color:var(--bad);font-weight:600;font-size:12px}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:4px}
+@media (max-width:600px){.kpi .n{font-size:22px}th,td{padding:7px 5px}}
+</style>
 </head>
 <body>
-<p>Parcel Control Center khul raha hai… <a href="https://script.google.com/macros/s/AKfycbySfqbTo1roqZAWVt_ecKzVrcRhcXZ-ajw0I3gEBqqKlJVIEez8PXeHvId34_SzVZlLYg/exec">Yahan click karein</a> agar khud na khule.</p>
+<header>
+  <div class="hwrap">
+    <div class="brand">📦 Parcel Control Center <span class="muted small">· TCL (PostEx + TCL)</span></div>
+    <span id="syncInfo" class="small muted"></span>
+    <button class="btn sm" id="syncBtn" onclick="syncNowC()">⟳ Sync now</button>
+    <label class="small muted">Account <select id="accSel"></select></label>
+  </div>
+  <nav id="nav"></nav>
+</header>
+<main id="app"><div class="card empty">Data load ho raha hai…</div></main>
+
+<script>
+const API='https://script.google.com/macros/s/AKfycbySfqbTo1roqZAWVt_ecKzVrcRhcXZ-ajw0I3gEBqqKlJVIEez8PXeHvId34_SzVZlLYg/exec';
+const EXEC_URL=location.origin+location.pathname;
+const PARCEL=new URLSearchParams(location.search).get('parcel')||'';
+const DAY=864e5;
+let DB={parcels:{},settings:{accounts:[],thr:{},urls:{}},api:{},direct:{PostEx:{}}};
+
+/* ---------- server bridge ---------- */
+// Google login ke baghair data (multi-account wali kharabi se bachne ke liye cookies nahi bhejte)
+const run=async(fn,...a)=>{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a}),credentials:'omit'});const o=await r.json();if(!o.ok)throw new Error(o.e);return o.r};
+const fail=e=>alert((e&&e.message)||e);
+async function refresh(){try{DB=JSON.parse(await run('getData'));render()}catch(e){$('#app').innerHTML=`<div class="card empty">Data load nahi hua: ${esc(e.message||e)}</div>`}}
+const busy=()=>{const a=document.activeElement;return(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||PEND||view==='import'};
+setInterval(()=>{if(!busy())refresh()},120000); // har 2 min screen fresh
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>d?new Date(d).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'-';
+const fmtD=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'-';
+const days=p=>Math.max(0,Math.floor((Date.now()-new Date(p.statusSince))/DAY));
+const rs=n=>'Rs '+Math.round(n||0).toLocaleString('en-PK');
+const pct=x=>x==null?'-':(x*100).toFixed(1)+'%';
+function waPhone(ph){let d=String(ph||'').replace(/\D/g,'');if(d.startsWith('0092'))d=d.slice(2);if(d.startsWith('0'))d='92'+d.slice(1);if(d.length===10&&d.startsWith('3'))d='92'+d;return d}
+function normCourier(v,def){const s=String(v||'').toLowerCase();if(/post\s*ex/.test(s))return'PostEx';if(/city\s*line|cityline/.test(s))return'CityLine';if(/^tcl\b|trust/.test(s))return'TCL';return v?String(v).trim():def}
+const pLink=id=>EXEC_URL+'?parcel='+encodeURIComponent(id);
+
+const STATUS={booked:{l:'Booked / Pickup pending'},transit:{l:'In Transit'},ofd:{l:'On Route (Out for delivery)'},failed:{l:'Delivery Failed'},returning:{l:'Return in process'},returned:{l:'Returned'},delivered:{l:'Delivered'},cancelled:{l:'Cancelled'}};
+const badge=s=>`<span class="badge s-${s}">${esc(STATUS[s]?.l||s)}</span>`;
+function normStatus(raw){
+  const s=String(raw||'').toLowerCase();
+  if(!s.trim())return'transit';
+  if(/cancel/.test(s))return'cancelled';
+  if(/return(ed)?\s*(to|delivered to)\s*(shipper|merchant|vendor|seller)|returned|rts\b|rto\s*delivered|return\s*(delivered|received|completed)/.test(s))return'returned';
+  if(/return|rto\b|rts/.test(s))return'returning';
+  if(/attempt|fail|undeliver|unsuccess|under\s*verif|not\s*deliver|under\s*review|refus|reject|not\s*available|unable|incomplete|unreach|hold|re-?schedul|not\s*respond|switch(ed)?\s*off/.test(s))return'failed';
+  if(/merchant'?s?\s*warehouse|un-?dispatch/.test(s))return'booked';
+  if(/deliver(ed)?\b/.test(s)&&!/out\s*for/.test(s))return'delivered';
+  if(/out\s*for\s*deliver|on\s*route|en\s*route|enroute|with\s*rider|rider\s*assign|ofd|for\s*delivery/.test(s))return'ofd';
+  if(/book|pending|unbook|created|ready|awaiting\s*pick|pickup\s*(request|pending)|order\s*placed/.test(s))return'booked';
+  return'transit';
+}
+
+const REASONS=[
+ {k:'na',l:'Customer not available / phone off / not responding',re:/not\s*avail|unavail|not\s*respond|no\s*response|phone\s*off|switch|not\s*answer|unreach|busy|not\s*pick|no\s*answer|not\s*attend|closed|not\s*at\s*home/,
+  steps:['2 ghante ke andar customer ko call + WhatsApp karein.','Agar customer kahe "koi call nahi aayi" → "Fake attempt" log karein aur complaint copy karke TCL ko bhejein.','Customer ka behtar waqt / alternate number le kar TCL ko reattempt request dein.'],
+  wa:'Assalam o Alaikum {name}! Aap ka order ({product}) - {cod} delivery ke liye gaya tha lekin rider ka aap se rabta nahi ho saka. Kya aap kal receive kar sakte hain? Mehrbani kar ke behtar waqt aur koi alternate number bata dein taake hum foran dobara bhijwa dein. Shukriya'},
+ {k:'ref',l:'Customer refused',re:/refus|reject|not\s*accept|denied|did\s*n.?t\s*order|not\s*order|don.?t\s*want|no\s*need|cancel.*customer|customer.*cancel/,
+  steps:['Customer se khud baat karein — aksar "refused" ghalat likha hota hai.','Customer lena chahta hai → "Customer confirmed" log karein, phir reattempt + return hold request.','Waqai inkaar → "Return accept" log karein; phone number risk list mein chala jayega.'],
+  wa:'Assalam o Alaikum {name}! Hamare courier ne report kiya hai ke aap ne parcel ({product}) lene se inkaar kiya. Kya koi masla tha? Agar ghalat fehmi hai to batayein, hum dobara bhijwa dete hain.'},
+ {k:'addr',l:'Wrong / incomplete address',re:/address|location|not\s*found|incomplete|wrong|house\s*lock|untrace|landmark/,
+  steps:['Customer se mukammal address + nazdeeki landmark + WhatsApp location pin mangein.','Naya address TCL ko bhejein aur reattempt request karein.','Aage ke orders: booking se pehle address confirm karna lazmi.'],
+  wa:'Assalam o Alaikum {name}! Rider ko aap ka address nahi mila. Mehrbani kar ke mukammal address, nazdeeki landmark aur WhatsApp location pin bhej dein taake parcel ({product}) aap tak pohanch sake.'},
+ {k:'resch',l:'Customer asked to reschedule / out of city',re:/resched|next\s*day|tomorrow|later|out\s*of\s*(city|town|station)|postpone|future\s*date|call\s*back/,
+  steps:['Customer se confirm karein kis din delivery chahiye.','TCL ko us date ke liye reattempt + "return mat karein" request dein.','3 din se zyada delay ho to dobara follow-up.'],
+  wa:'Assalam o Alaikum {name}! Aap ka parcel ({product}) tayyar hai. Aap kis din aur kis waqt receive karna chahenge? Hum usi hisaab se rider bhijwa denge.'},
+ {k:'pay',l:'COD / payment issue',re:/amount|cash|money|payment|\bcod\b|price|charges/,
+  steps:['Customer ko exact COD amount confirm karwain.','Payment ka din fix karke reattempt request dein.'],
+  wa:'Assalam o Alaikum {name}! Aap ke parcel ({product}) ki COD amount {cod} hai. Kis din cash tayyar hoga? Hum usi din dobara bhijwa dete hain.'},
+ {k:'open',l:'Wants to open / check parcel',re:/open|check|inspect|see\s*product|verify\s*product/,
+  steps:['Customer ko apni open-parcel policy batayein (ya video/pictures bhejein).','Agar allowed hai to TCL ko "open allowed" note ke saath reattempt request.'],
+  wa:'Assalam o Alaikum {name}! Aap parcel ({product}) check karna chahte the. Hum aap ko product ki pictures/video bhej dete hain. Aap tasalli ke baad receive kar lein — kya hum dobara bhijwa dein?'},
+ {k:'cour',l:'Courier side (no attempt / out of area / delay)',re:/out\s*of\s*(delivery\s*)?area|non.?serv|rider|vehicle|weather|holiday|strike|load|capacity|mis-?rout|short|delay|operational|not\s*attempt|bad\s*weather/,
+  steps:['Ye courier ki ghalti hai — complaint copy karke TCL ko foran bhejein.','24 ghante mein reattempt na ho to escalate karein (TCL manager).','Agar area serviceable nahi → is city ke liye doosra courier (PostEx/TCL) use karein.'],
+  wa:'Assalam o Alaikum {name}! Aap ka parcel ({product}) courier ki taraf se thora late hai. Hum follow-up kar rahe hain, jald deliver ho jayega. Shukriya sabr ka.'},
+ {k:'oth',l:'Other / no reason given',re:/.*/,
+  steps:['Customer se baat karke asal wajah maloom karein.','TCL se reason aur rider call log mangein ("Live TCL tracking" dabayein).'],
+  wa:'Assalam o Alaikum {name}! Aap ka parcel ({product}) - {cod} deliver nahi ho saka. Kya aap batayenge kya masla tha? Hum dobara bhijwa dete hain.'}
+];
+function reasonOf(p){const t=(p.reason||'')+' '+(p.rawStatus||'');return REASONS.find(r=>r.re.test(t.toLowerCase()))}
+const ACT={CONTACT:'Customer se rabta kiya',CONFIRM:'Customer ne confirm kiya – delivery chahiye',REATTEMPT:'Reattempt request TCL ko bheji',ESCALATE:'Complaint escalate ki (TCL / courier)',FAKE:'Fake attempt – customer ke mutabiq call/visit nahi hui',ADDRESS:'Address / number update kiya',STOPRET:'Return rukwane ki request ki',ACCEPTRET:'Customer ne mana kiya – return accept',RECV:'Return warehouse par receive hua',NOTE:'Note'};
+const isStuck=p=>{const t=DB.settings.thr[p.status];return t!=null&&days(p)>=t};
+const retMissing=p=>p.status==='returned'&&!(p.actions||[]).some(a=>a.type===ACT.RECV)&&days(p)>=7;
+const actedSince=p=>(p.actions||[]).some(a=>new Date(a.at)>=new Date(p.statusSince));
+const needsAction=p=>(p.status==='failed'||p.status==='returning'||isStuck(p)||retMissing(p))&&!actedSince(p);
+function nextStep(p){
+  const d=days(p);
+  switch(p.status){
+    case'delivered':return{t:'Delivered ✓',s:[]};
+    case'cancelled':return{t:'Cancelled',s:[]};
+    case'booked':return isStuck(p)?{t:`Pickup ${d} din se pending`,s:['TCL ko pickup request bhejein / rider bulwaein.','Parcel tayyar hai to TCL se pickup ka time confirm karein.']}:{t:'Pickup ka intezar',s:[]};
+    case'transit':return isStuck(p)?{t:`Transit mein ${d} din se stuck`,s:['TCL se is CN ki exact location aur ETA mangein.','5+ din → complaint escalate karein (lost parcel claim ka khatra).','Customer ko update dein taake wo refuse na kare.']}:{t:'Raste mein — normal',s:[]};
+    case'ofd':return isStuck(p)?{t:`Rider ke paas ${d} din se`,s:['Customer se poochein rider ne rabta kiya ya nahi.','TCL se rider ka number / status mangein.']}:{t:'Aaj delivery hogi — customer ko alert kar dein',s:['Customer ko WhatsApp karein ke rider aa raha hai, phone on rakhein.']};
+    case'failed':{const r=reasonOf(p);return{t:'Failed: '+r.l,s:r.steps}}
+    case'returning':return{t:'Return shuru — abhi rok saktay hain',s:['Customer se foran baat karein.','Customer lena chahta hai → TCL ko "Stop return & reattempt" request dein.','Customer ne mana kiya → "Return accept" log karein.']};
+    case'returned':return retMissing(p)?{t:`Returned ${d} din se, lekin warehouse par receive nahi hua`,s:['TCL se return proof / return receiving mangein.','Parcel na mile to lost claim file karein.']}:{t:'Returned',s:['Parcel wapis milne par "Return received" log karein.']};
+  }
+  return{t:'-',s:[]};
+}
+function fillTpl(t,p){return t.replace(/\{name\}/g,(p.customer||'').split(' ')[0]||'').replace(/\{product\}/g,p.product||'order').replace(/\{cod\}/g,rs(p.cod)).replace(/\{id\}/g,p.id)}
+function waLink(p,text){const ph=waPhone(p.phone);if(!ph)return'';return`https://wa.me/${ph}?text=${encodeURIComponent(text)}`}
+function waFor(p){
+  let t;
+  if(p.status==='failed')t=reasonOf(p).wa;
+  else if(p.status==='returning')t='Assalam o Alaikum {name}! Aap ka parcel ({product}) - {cod} deliver nahi ho saka aur wapis aa raha hai. Kya aap abhi bhi lena chahte hain? Batayein to hum return rukwa kar dobara bhijwa dete hain.';
+  else if(p.status==='ofd')t='Assalam o Alaikum {name}! Aap ka parcel ({product}) aaj rider le kar aa raha hai. COD: {cod}. Mehrbani kar ke phone on rakhein. Shukriya!';
+  else t='Assalam o Alaikum {name}! Aap ke order ({product}) ka update: tracking no {id}. Koi sawal ho to batayein.';
+  return waLink(p,fillTpl(t,p));
+}
+function complaint(p){
+  const r=p.status==='failed'?reasonOf(p).l:'-';
+  const fake=(p.actions||[]).some(a=>a.type===ACT.FAKE),conf=(p.actions||[]).find(a=>a.type===ACT.CONFIRM);
+  return `COMPLAINT – CN ${p.id} (${p.courier}, ${p.account})
+Customer: ${p.customer||'-'} | ${p.phone||'-'} | ${p.city||'-'}
+Current status: "${p.rawStatus||STATUS[p.status].l}" since ${fmt(p.statusSince)} (${days(p)} din)
+Reason given: "${p.reason||'-'}" (${r})
+${fake?'Customer ka kehna hai ke rider ne koi call/visit NAHI ki — ye attempt fake lagta hai.\n':''}${conf?'Customer ne '+fmt(conf.at)+' ko delivery confirm ki hai aur parcel lena chahta hai.\n':''}Request: 24 ghante mein reattempt karein, rider ka call log / proof share karein, aur merchant ki ijazat ke baghair RETURN NA karein.`;
+}
+function trackUrl(p){const u=DB.settings.urls[p.courier]||DB.settings.urls.Other;return u.replace('{id}',encodeURIComponent(p.id))}
+
+/* ---------- state ---------- */
+let view='dashboard';let F={status:'',courier:'',q:'',special:''};let ACC='all';
+const VIEWS=[['dashboard','Dashboard'],['parcels','All parcels'],['stuck','Stuck parcels'],['failed','Failed & reasons'],['returns','Returns'],['analytics','Analytics'],['roadmap','Roadmap / SOP'],['import','Settings & import']];
+function list(){return Object.values(DB.parcels).filter(p=>ACC==='all'||p.account===ACC)}
+function renderHeader(){
+  const sel=$('#accSel');
+  sel.innerHTML='<option value="all">All accounts</option>'+DB.settings.accounts.map(a=>`<option ${a===ACC?'selected':''}>${esc(a)}</option>`).join('');
+  const S=DB.settings;
+  $('#syncInfo').innerHTML=S.lastSync?`<span class="live"></span>Auto-sync har 10 min · last: ${fmt(S.lastSync)}${/❌/.test(S.lastSyncMsg||'')?' <span class="flag" title="'+esc(S.lastSyncMsg)+'">⚠ error</span>':''}`:(DB.triggerOn===false?'<span class="flag">Auto-sync off — setup() chalayein</span>':'');
+  $('#nav').innerHTML=PARCEL?`<a href="${esc(EXEC_URL)}" target="_top">← Dashboard</a>`:VIEWS.filter(([k])=>k!=='import'||DB.isOwner).map(([k,l])=>`<button class="${k===view?'on':''}" data-v="${k}">${l}</button>`).join('');
+}
+$('#accSel').onchange=e=>{ACC=e.target.value;render()};
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;if(view!=='parcels')F={status:'',courier:'',q:'',special:''};PEND=null;render()}};
+function go(v,f){view=v;F={status:'',courier:'',q:'',special:'',...f};render();scrollTo(0,0)}
+async function syncNowC(){const b=$('#syncBtn');b.disabled=true;b.textContent='Sync ho raha hai…';try{const m=await run('syncNow');await refresh();alert('Sync:\n'+String(m).split(' | ').join('\n'))}catch(e){fail(e)}b.disabled=false;b.textContent='⟳ Sync now'}
+
+function trackA(p){return`<a class="track" href="${esc(pLink(p.id))}" target="_blank" rel="noopener">${esc(p.id)}</a>`}
+function daysCell(p){const d=days(p);return`<span class="days ${isStuck(p)||retMissing(p)?'hot':''}">${d}d</span>`}
+function table(rows,{limit=400}={}){
+  if(!rows.length)return'<div class="empty">Koi parcel nahi.</div>';
+  const shown=rows.slice(0,limit);
+  return`<div class="tw"><table><thead><tr><th>Tracking</th><th>Account / Courier</th><th>Customer</th><th>Product · COD</th><th>Status</th><th>Same status</th><th>Next step</th><th></th></tr></thead><tbody>${shown.map(p=>{const n=nextStep(p),w=waFor(p);return`<tr>
+  <td>${trackA(p)}${p.orderId?`<div class="small muted">#${esc(p.orderId)}</div>`:''}</td>
+  <td>${esc(p.account)}<div class="small muted">${esc(p.courier)}</div></td>
+  <td>${esc(p.customer||'-')}<div class="small muted">${esc(p.city||'')} ${esc(p.phone||'')}</div></td>
+  <td>${esc(p.product||'-')}<div class="small muted">${rs(p.cod)}</div></td>
+  <td>${badge(p.status)}<div class="small muted">${esc(p.reason||p.rawStatus||'')}</div>${p.attempts?`<div class="small"><b>${p.attempts}</b> attempt${p.attempts>1?'s':''}</div>`:''}</td>
+  <td>${daysCell(p)}<div class="small muted">${fmtD(p.statusSince)}</div></td>
+  <td class="small">${esc(n.t)}${actedSince(p)?'<div class="muted">✓ action logged</div>':''}</td>
+  <td>${w&&!['delivered','cancelled'].includes(p.status)?`<a class="btn sm wa" href="${w}" target="_blank" rel="noopener">WhatsApp</a>`:''}</td></tr>`}).join('')}</tbody></table></div>${rows.length>limit?`<p class="small muted">Pehle ${limit} dikhaye gaye (total ${rows.length}). Filter use karein.</p>`:''}`;
+}
+function noData(){return`<div class="card empty"><h3>Abhi koi data nahi</h3><p><b>Settings & import</b> mein dono TCL accounts ka API URL aur API Key daalein, phir "Sync now" dabayein.</p><button class="btn pri" onclick="go('import')">Settings kholein</button></div>`}
+
+/* ---------- views ---------- */
+const V={};
+V.dashboard=()=>{
+  const L=list();if(!Object.keys(DB.parcels).length)return noData();
+  const c=s=>L.filter(p=>p.status===s).length;
+  const del=c('delivered'),ret=c('returned')+c('returning'),ratio=(del+ret)?del/(del+ret):null;
+  const stuck=L.filter(p=>isStuck(p)||retMissing(p));
+  const risk=L.filter(p=>['failed','returning'].includes(p.status)||isStuck(p)).reduce((a,p)=>a+(+p.cod||0),0);
+  const K=[['','Total orders',L.length],['booked','Booked / pickup pending',c('booked')],['transit','In transit (raste mein)',c('transit')],['ofd','On route (rider ke paas)',c('ofd')],['failed','Delivery failed',c('failed')],['returning','Return in process',c('returning')]];
+  const q=L.filter(needsAction).sort((a,b)=>(b.status==='failed')-(a.status==='failed')||days(b)-days(a));
+  const fl=L.filter(p=>['failed','returning','returned'].includes(p.status));const rc={};fl.forEach(p=>{const r=reasonOf(p).l;rc[r]=(rc[r]||0)+1});
+  const rmax=Math.max(1,...Object.values(rc));
+  return`<div class="grid kpis">${K.map(([s,l,n])=>`<div class="card kpi" onclick="go('parcels',{status:'${s}'})"><div class="n ${s?'s-'+s:''}">${n}</div><div class="l">${l}</div></div>`).join('')}
+  </div>
+  <div class="grid two">
+   <div class="card"><h3>⚡ Aaj ka kaam — ${q.length} parcels ko action chahiye</h3>${q.length?`<div class="tw"><table><tbody>${q.slice(0,12).map(p=>`<tr><td>${trackA(p)}<div class="small muted">${esc(p.courier)} · ${esc(p.city||'')}</div></td><td>${badge(p.status)} ${daysCell(p)}</td><td class="small">${esc(nextStep(p).t)}</td></tr>`).join('')}</tbody></table></div>${q.length>12?`<button class="btn" style="margin-top:8px" onclick="go('parcels',{special:'action'})">Sab ${q.length} dekhein</button>`:''}`:'<p class="muted">Sab clear hai ✓</p>'}</div>
+   <div class="card"><h3>Failed / return reasons</h3>${Object.keys(rc).length?Object.entries(rc).sort((a,b)=>b[1]-a[1]).map(([r,n])=>`<div style="margin-bottom:9px"><div class="row" style="justify-content:space-between"><span class="small">${esc(r)}</span><b>${n}</b></div><div class="bar"><i style="width:${n/rmax*100}%"></i></div></div>`).join(''):'<p class="muted">Koi failed parcel nahi.</p>'}
+   <h3 style="margin-top:16px">Courier comparison</h3>${gTable(group(L,p=>p.courier),'Courier')}</div>
+  </div>`;
+};
+V.parcels=()=>{
+  if(!Object.keys(DB.parcels).length)return noData();
+  let L=list();
+  if(F.status)L=L.filter(p=>p.status===F.status);
+  if(F.courier)L=L.filter(p=>p.courier===F.courier);
+  if(F.special==='action')L=L.filter(needsAction);
+  if(F.special==='fake')L=L.filter(p=>(p.actions||[]).some(a=>a.type===ACT.FAKE));
+  if(F.q){const q=F.q.toLowerCase(),qd=F.q.replace(/\D/g,'');L=L.filter(p=>[p.id,p.orderId,p.customer,p.city,p.product].join(' ').toLowerCase().includes(q)||(qd.length>=4&&waPhone(p.phone).includes(waPhone(qd).slice(-10))))}
+  L.sort((a,b)=>new Date(b.statusSince)-new Date(a.statusSince));
+  const couriers=[...new Set(Object.values(DB.parcels).map(p=>p.courier))];
+  return`<h2>All parcels</h2><div class="row" style="margin-bottom:12px">
+  <input id="q" placeholder="Tracking, phone, name, city…" value="${esc(F.q)}" style="flex:1;min-width:200px">
+  <select id="fs"><option value="">All statuses</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${F.status===k?'selected':''}>${v.l}</option>`).join('')}</select>
+  <select id="fc"><option value="">All couriers</option>${couriers.map(c=>`<option ${F.courier===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+  <select id="fx"><option value="">—</option><option value="action" ${F.special==='action'?'selected':''}>Action pending only</option><option value="fake" ${F.special==='fake'?'selected':''}>Fake attempts</option></select>
+  <span class="muted small">${L.length} parcels</span></div><div class="card">${table(L)}</div>`;
+};
+V.stuck=()=>{
+  if(!Object.keys(DB.parcels).length)return noData();
+  const L=list().filter(p=>isStuck(p)||retMissing(p)).sort((a,b)=>days(b)-days(a));
+  const t=DB.settings.thr,by=s=>L.filter(p=>p.status===s).length,S=window.SF||'',LL=S?L.filter(p=>p.status===S):L;
+  return`<h2>Stuck parcels — ${L.length}</h2><p class="muted small">Stuck = same status itne din se: Pickup ${t.booked}+ · Transit ${t.transit}+ · On route ${t.ofd}+ · Failed ${t.failed}+ · Returning ${t.returning}+ · Returned-but-not-received 7+. (Settings mein badal sakte hain.)</p>
+  <div class="grid kpis" style="margin-bottom:12px">${['booked','transit','ofd','failed','returning','returned'].map(s=>`<div class="card kpi" style="cursor:pointer;${S===s?'outline:2px solid var(--accent);':''}${S&&S!==s?'opacity:.55;':''}" title="Click: sirf ye parcels dikhayein" onclick="window.SF=(window.SF==='${s}'?'':'${s}');render()"><div class="n s-${s}" style="font-size:22px;font-weight:700">${by(s)}</div><div class="small muted">${STATUS[s].l}</div></div>`).join('')}</div>
+  ${S?`<p class="small" style="margin:0 0 8px">Filter: <b>${STATUS[S].l}</b> — ${LL.length} parcels · <a href="#" onclick="window.SF='';render();return false">Sab dikhayein</a></p>`:''}
+  <div class="card">${table(LL)}</div>`;
+};
+V.failed=()=>{
+  if(!Object.keys(DB.parcels).length)return noData();
+  const L=list().filter(p=>p.status==='failed');
+  const groups=REASONS.map(r=>({r,ps:L.filter(p=>reasonOf(p)===r)})).filter(g=>g.ps.length);
+  return`<h2>Failed deliveries — ${L.length}</h2><p class="muted small">Har reason ke saath kya karna hai wo likha hai. Tracking par click → nayi tab mein poori detail, live TCL history, WhatsApp message, complaint text aur action log.</p>
+  ${groups.length?groups.map(({r,ps})=>`<div class="card" style="margin-bottom:12px"><h3>${esc(r.l)} — ${ps.length}</h3><ol class="small" style="margin:0 0 10px;padding-left:18px">${r.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${table(ps.sort((a,b)=>days(b)-days(a)))}</div>`).join(''):'<div class="card empty">Koi failed parcel nahi ✓</div>'}`;
+};
+V.returns=()=>{
+  if(!Object.keys(DB.parcels).length)return noData();
+  const L=list();
+  const ing=L.filter(p=>p.status==='returning').sort((a,b)=>days(b)-days(a));
+  const done=L.filter(p=>p.status==='returned').sort((a,b)=>retMissing(b)-retMissing(a)||days(b)-days(a));
+  return`<h2>Returns</h2><div class="card" style="margin-bottom:12px"><h3>Return in process — ${ing.length} <span class="muted small">(abhi bhi bachaye ja saktay hain)</span></h3>${table(ing)}</div>
+  <div class="card"><h3>Returned — ${done.length} <span class="flag">${done.filter(retMissing).length} warehouse par receive nahi hue</span></h3>${table(done)}</div>`;
+};
+function group(L,kf){const m={};L.forEach(p=>{const k=kf(p)||'-';const g=m[k]||(m[k]={k,total:0,del:0,ret:0,failed:0,active:0,fake:0});g.total++;if(p.status==='delivered')g.del++;else if(p.status==='returned'||p.status==='returning')g.ret++;else if(p.status!=='cancelled')g.active++;if(p.status==='failed')g.failed++;if((p.actions||[]).some(a=>a.type===ACT.FAKE))g.fake++});return Object.values(m).map(g=>({...g,ratio:(g.del+g.ret)?g.del/(g.del+g.ret):null})).sort((a,b)=>b.total-a.total)}
+function gTable(G,label){return`<div class="tw"><table><thead><tr><th>${label}</th><th>Total</th><th>Delivered</th><th>Returns</th><th>Active</th><th>Fake attempts</th><th>Ratio</th></tr></thead><tbody>${G.map(g=>`<tr><td>${esc(g.k)}</td><td>${g.total}</td><td>${g.del}</td><td>${g.ret}</td><td>${g.active}</td><td>${g.fake}</td><td><b class="${g.ratio!=null&&g.ratio<.75?'s-failed':'s-delivered'}">${pct(g.ratio)}</b></td></tr>`).join('')}</tbody></table></div>`}
+V.analytics=()=>{
+  if(!Object.keys(DB.parcels).length)return noData();
+  const L=list();
+  const cities=group(L,p=>p.city).filter(g=>g.total>=2);
+  const cc=group(L,p=>(p.city||'-')+' · '+p.courier).filter(g=>g.total>=3);
+  const ph={};L.forEach(p=>{const k=waPhone(p.phone);if(!k)return;const g=ph[k]||(ph[k]={phone:p.phone,name:p.customer,total:0,del:0,ret:0,refused:0});g.total++;if(p.status==='delivered')g.del++;if(['returned','returning'].includes(p.status))g.ret++;if(p.status==='failed'&&reasonOf(p).k==='ref')g.refused++});
+  const risky=Object.values(ph).filter(g=>g.ret+g.refused>0).sort((a,b)=>(b.ret+b.refused)-(a.ret+a.refused)).slice(0,40);
+  return`<h2>Analytics</h2><div class="grid two" style="margin-top:0">
+  <div class="card"><h3>By courier</h3>${gTable(group(L,p=>p.courier),'Courier')}</div>
+  <div class="card"><h3>By account</h3>${gTable(group(L,p=>p.account),'Account')}</div></div>
+  <div class="grid two"><div class="card"><h3>By city</h3><p class="small muted">Lal ratio (75% se kam) wali cities mein advance payment / confirmation call lazmi karein.</p>${gTable(cities.sort((a,b)=>(a.ratio??1)-(b.ratio??1)),'City')}</div>
+  <div class="card"><h3>City × courier — kis city mein kaun sa courier behtar</h3>${gTable(cc,'City · Courier')}</div></div>
+  <div class="card" style="margin-top:12px"><h3>⚠️ Risky customers (return / refuse history)</h3><p class="small muted">Naya order aaye to phone number yahan check karein. 2+ returns → advance delivery charges ya order cancel.</p>${risky.length?`<div class="tw"><table><thead><tr><th>Phone</th><th>Name</th><th>Orders</th><th>Delivered</th><th>Returned</th><th>Refused</th><th>Risk</th></tr></thead><tbody>${risky.map(g=>`<tr><td>${esc(g.phone)}</td><td>${esc(g.name||'')}</td><td>${g.total}</td><td>${g.del}</td><td>${g.ret}</td><td>${g.refused}</td><td>${g.ret+g.refused>=2||g.del===0?'<span class="flag">HIGH</span>':'Medium'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Koi nahi.</p>'}</div>`;
+};
+V.roadmap=()=>`<div class="road"><h2>Delivery ratio barhane ka roadmap</h2>
+<div class="grid two" style="margin-top:0">
+<div class="card"><h3>1. Order bhejne se pehle (sab se zyada asar)</h3><ul>
+<li><b>Confirmation call / WhatsApp</b> har order par — sirf confirmed order book karein.</li>
+<li>Mukammal address + landmark + location pin lein. Adhoora address = return.</li>
+<li>Phone number <b>Analytics → Risky customers</b> mein check karein. 2+ returns → advance delivery charges.</li>
+<li>Low-ratio cities (Analytics → By city) mein high COD orders par partial advance lein.</li>
+<li>Har city ke liye us courier ko chunein jis ka ratio behtar hai (City × courier table).</li></ul></div>
+<div class="card"><h3>2. Roz ka routine (subah 15–20 min)</h3><ol>
+<li>Data khud har 10 minute update hota hai — bas link kholein.</li>
+<li>Dashboard → <b>Aaj ka kaam</b> list zero karein.</li>
+<li>Har failed parcel: 2 ghante ke andar customer ko call/WhatsApp.</li>
+<li>On-route parcels ke customers ko "rider aa raha hai, phone on rakhein" WhatsApp.</li>
+<li>Stuck list → TCL ko ek combined complaint (CN list ke saath).</li></ol></div>
+<div class="card"><h3>3. Fake reasons se bachao</h3><ul>
+<li>Har failed parcel ki wajah <b>customer se verify</b> karein — courier ki baat par yaqeen na karein.</li>
+<li>"Live TCL tracking" se dekhein rider ne kab attempt kiya; customer kahe "koi call nahi aayi" → <b>Fake attempt</b> log karein.</li>
+<li>TCL ko likh kar dein: <b>"Merchant ki ijazat ke baghair koi parcel return na karein."</b></li>
+<li>Har hafte fake attempts ki CN list TCL ko bhejein aur rider call-log / proof mangein.</li>
+<li>Jis courier ke fake attempts zyada hon, us city ka volume doosre courier par shift karein.</li></ul></div>
+<div class="card"><h3>4. Return control</h3><ul>
+<li>"Return in process" = abhi bhi bacha saktay hain. Customer se baat → "Stop return & reattempt".</li>
+<li>Returned parcel warehouse par mile to <b>Return received</b> log karein.</li>
+<li>7+ din se returned lekin receive nahi → TCL se proof / lost claim.</li>
+<li>Har return ki asal wajah record karein (product issue? late delivery? fake order?).</li></ul></div>
+<div class="card"><h3>5. Escalation rules (SLA)</h3><ul>
+<li>Pickup 2+ din pending → TCL ko pickup request.</li>
+<li>Transit 3+ din → location/ETA mangein; 5+ din → manager escalation.</li>
+<li>Rider ke paas 1+ din → customer + TCL dono se confirm.</li>
+<li>Failed → 24 ghante mein reattempt; dusri dafa fail → khud customer se time fix karwain.</li></ul></div>
+<div class="card"><h3>6. Targets (KPIs)</h3><ul>
+<li>Delivery ratio: <b>85%+</b> (pehle 75% → phir 85%).</li>
+<li>Failed parcel par action: <b>2 ghante</b> ke andar.</li>
+<li>Stuck parcels (3+ din): <b>zero</b> rakhne ki koshish.</li>
+<li>COD payments: "Check payment status" se har hafte pending payments check karein.</li></ul></div>
+</div></div>`;
+
+/* ---------- settings & import ---------- */
+const FIELDS=[['tracking','Tracking / CN no *'],['status','Current status *'],['reason','Reason / remarks'],['statusDate','Status date / last update'],['orderId','Order ID / ref'],['customer','Customer name'],['phone','Phone'],['city','City'],['address','Address'],['product','Product / items'],['cod','COD amount'],['bookedAt','Booking date'],['courier','Courier (PostEx / TCL)']];
+const SYN={tracking:['tracking','tracking no','tracking number','cn','cn no','cn number','consignment','consignment no','awb','tracking id','track no'],
+ statusDate:['status date','last update','last updated','updated at','status time','last status date','update date','status updated','status updated at'],
+ bookedAt:['booking date','booked date','booked at','order date','created at','created','date'],
+ status:['status','current status','last status','order status','delivery status','shipment status','tracking status','transaction status'],
+ reason:['reason','remarks','remark','comments','comment','failure reason','undelivered reason','return reason','description of status'],
+ orderId:['order id','order no','order number','order ref','order ref number','reference','ref','order'],
+ phone:['phone','phone no','contact','contact no','mobile','cell','consignee phone','customer phone','consignee contact'],
+ customer:['customer name','consignee name','customer','consignee','receiver','name'],
+ city:['city','city name','destination city','destination','dest city','consignee city'],
+ address:['address','consignee address','customer address','delivery address'],
+ product:['product','products','item','items','order detail','details','description','product name'],
+ cod:['cod','cod amount','amount','invoice amount','invoice payment','price','collect amount','order amount','collectable amount'],
+ courier:['courier','courier name','partner','carrier','3pl','logistic','service']};
+let PEND=null;
+function autoMap(headers){const n=h=>String(h).replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();const used=new Set(),map={};
+ for(const f of Object.keys(SYN)){let best=headers.find(h=>!used.has(h)&&SYN[f].includes(n(h)));
+  if(!best)best=headers.find(h=>!used.has(h)&&SYN[f].some(s=>(' '+n(h)+' ').includes(' '+s+' ')));
+  if(best){map[f]=best;used.add(best)}}return map}
+function parseDate(v){
+  if(v instanceof Date&&!isNaN(v))return v.toISOString();
+  if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*DAY)+new Date().getTimezoneOffset()*6e4).toISOString();
+  const s=String(v||'').trim();if(!s)return null;
+  const m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?)?/i);
+  if(m){let[,d,mo,y,h,mi,se,ap]=m;y=+y;if(y<100)y+=2000;h=+(h||0);if(ap){ap=ap.toLowerCase();if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0}if(+mo>12)[d,mo]=[mo,d];const dt=new Date(y,mo-1,d,h,+(mi||0),+(se||0));if(!isNaN(dt))return dt.toISOString()}
+  const t=Date.parse(s);return isNaN(t)?null:new Date(t).toISOString();
+}
+V.import=()=>{const S=DB.settings;return`<h2>Settings & import</h2>
+<div class="card" style="margin-bottom:12px"><h3>A. TCL API (dono accounts) ${DB.triggerOn?'<span class="badge s-delivered">auto-sync har 10 min ON</span>':'<span class="badge s-failed">auto-sync OFF — Apps Script mein setup() chalayein</span>'}</h3>
+<p class="small muted">TCL portal → <b>Setting → TCL API</b> se API URL aur API Key copy karein. Key Google server par save hoti hai — ek dafa daal dein, phir har laptop / mobile par yahi link kholein. Key dobara dikhai nahi deti (sirf aakhri 4 harf).</p>
+<div class="grid two" style="margin-top:0">${S.accounts.map((a,i)=>{const c=DB.api[i]||{};return`<div class="card" style="background:var(--bg)"><h3>${esc(a)} ${c.ok?'<span class="badge s-delivered">connected ✓</span>':''}</h3>
+<label class="small">API URL<input data-api="url" data-i="${i}" value="${esc(c.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;margin:2px 0 8px"></label>
+<label class="small">API Key<input type="password" data-api="key" data-i="${i}" value="" placeholder="${c.hasKey?'•••• saved (…'+esc(c.keyEnd)+') — badalni ho to nayi daalein':'API key paste karein'}" autocomplete="off" style="width:100%;margin:2px 0 8px"></label>
+<div class="row"><label class="small">Orders kitne din pichay tak <input type="number" min="1" max="93" data-api="days" data-i="${i}" value="${c.days||45}" style="width:70px"></label>
+<label class="small"><input type="checkbox" data-api="on" data-i="${i}" ${c.on!==false?'checked':''}> Sync mein shamil</label></div>
+<div class="row" style="margin-top:8px"><button class="btn pri" onclick="saveApiC(${i},true)">Save & test</button></div></div>`}).join('')}</div></div>
+
+<div class="grid two" style="margin-top:0">
+<div class="card"><h3>B. Accounts ke naam</h3>${S.accounts.map((a,i)=>`<div class="row" style="margin-bottom:6px"><input data-acc="${i}" value="${esc(a)}" style="flex:1"></div>`).join('')}
+<h3 style="margin-top:14px">Stuck limits (din)</h3>${Object.entries(S.thr).map(([k,v])=>`<div class="row" style="justify-content:space-between;margin-bottom:6px"><span>${STATUS[k].l}</span><input type="number" min="0" data-thr="${k}" value="${v}" style="width:80px"></div>`).join('')}
+<button class="btn pri" onclick="saveSettingsC()">Save</button></div>
+<div class="card"><h3>C. Links & PostEx direct</h3><p class="small muted">Courier tracking button ke links ({id} = tracking number).</p>${Object.entries(S.urls).map(([k,v])=>`<label class="small">${k}<input data-url="${k}" value="${esc(v)}" style="width:100%;margin:2px 0 8px"></label>`).join('')}
+<button class="btn" onclick="saveSettingsC()">Save links</button>
+<p class="small muted" style="margin-top:14px">PostEx ka apna token (optional, extra detail ke liye — PostEx merchant portal se):</p>
+<input type="password" id="pxToken" placeholder="${DB.direct.PostEx.hasToken?'•••• saved':'PostEx token'}" style="width:100%;margin-bottom:6px"><button class="btn" onclick="run('saveDirect','',$('#pxToken').value).then(()=>{alert('Saved');refresh()},fail)">Save token</button></div>
+<div class="card"><h3>D. Data</h3><p class="small muted">Saara data aap ki Google Sheet mein hai (yehi backup hai). Sheet mein seedha edit na karein.</p>
+<div class="row"><a class="btn" href="${esc(DB.sheetUrl||'#')}" target="_blank" rel="noopener">Google Sheet kholein ↗</a><button class="btn" onclick="clearAllC()" style="color:var(--bad)">Clear all data</button></div>
+<p class="small muted">${Object.keys(DB.parcels).length} parcels · ${esc(S.lastSyncMsg||'')}</p></div>
+<div class="card"><h3>E. Excel / CSV import (optional)</h3><p class="small muted">Purana data (API se pehle ka) TCL report se daalna ho to.</p>
+<div class="row"><label>Account <select id="impAcc">${S.accounts.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label>
+<label>Default courier <select id="impCour"><option>PostEx</option><option>TCL</option><option>Other</option></select></label>
+<input type="file" id="file" accept=".xlsx,.xls,.csv"></div><div id="mapArea"></div></div></div>`};
+async function saveApiC(i,test){
+  const g=k=>document.querySelector(`[data-api="${k}"][data-i="${i}"]`);
+  try{await run('saveApi',i,{url:g('url').value,key:g('key').value,days:+g('days').value,on:g('on').checked});
+    if(test){const m=await run('testApi',i);alert(DB.settings.accounts[i]+': '+m)}await refresh()}catch(e){fail(e);refresh()}
+}
+async function saveSettingsC(){
+  const s={accounts:[...document.querySelectorAll('[data-acc]')].map(i=>i.value.trim()),thr:{},urls:{}};
+  document.querySelectorAll('[data-thr]').forEach(i=>s.thr[i.dataset.thr]=Math.max(0,+i.value||0));
+  document.querySelectorAll('[data-url]').forEach(i=>s.urls[i.dataset.url]=i.value.trim());
+  try{await run('saveSettings',s);await refresh();alert('Saved')}catch(e){fail(e)}
+}
+async function clearAllC(){if(confirm('Saara parcel data (actions samait) delete ho jayega. Pakka?')){try{await run('clearAll');await refresh()}catch(e){fail(e)}}}
+function bindImport(){
+  const f=$('#file');if(!f)return;
+  f.onchange=async()=>{const file=f.files[0];if(!file)return;
+    if(typeof XLSX==='undefined'){alert('Excel reader load nahi hua.');return}
+    const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:true});if(!rows.length){alert('File khali hai');return}
+    const headers=Object.keys(rows[0]);PEND={rows,headers,map:autoMap(headers),name:file.name};drawMap()};
+}
+function drawMap(){const P=PEND;$('#mapArea').innerHTML=`<div style="margin-top:12px"><p class="small"><b>${esc(P.name)}</b> — ${P.rows.length} rows. Columns check karein:</p>
+<div class="grid info">${FIELDS.map(([k,l])=>`<label class="small"><b>${l}</b><select data-map="${k}" style="width:100%"><option value="">— none —</option>${P.headers.map(h=>`<option ${P.map[k]===h?'selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('')}</div>
+<div class="row" style="margin-top:10px"><button class="btn pri" id="impBtn" onclick="doImport()">Import ${P.rows.length} rows</button><button class="btn" onclick="PEND=null;render()">Cancel</button></div></div>`}
+async function doImport(){
+  document.querySelectorAll('[data-map]').forEach(s=>PEND.map[s.dataset.map]=s.value);
+  const M=PEND.map;if(!M.tracking||!M.status){alert('Tracking aur Status column zaroori hain');return}
+  const acc=$('#impAcc').value,defC=$('#impCour').value;
+  const recs=PEND.rows.map(r=>{const g=k=>M[k]?r[M[k]]:'';let id=g('tracking');if(typeof id==='number')id=id.toFixed(0);
+    return{id:String(id||'').trim(),raw:String(g('status')||'').trim(),reason:String(g('reason')||'').trim(),statusDate:parseDate(g('statusDate')),account:acc,courier:normCourier(g('courier'),defC),orderId:g('orderId'),customer:g('customer'),phone:String(g('phone')||''),city:g('city'),address:g('address'),product:g('product'),cod:+String(g('cod')||'').replace(/[^0-9.]/g,'')||0,bookedAt:parseDate(g('bookedAt'))}}).filter(r=>r.id);
+  $('#impBtn').disabled=true;
+  try{const r=await run('importRecs',recs);PEND=null;await refresh();alert(`Import ho gaya ✓\nNaye: ${r.nw}\nUpdate: ${r.up}\nStatus badla: ${r.ch}`);go('dashboard')}catch(e){fail(e);$('#impBtn').disabled=false}
+}
+
+/* ---------- detail page (new tab) ---------- */
+function walk(o,pre,kv,arrs){
+  if(Array.isArray(o)){if(o.length&&o[0]&&typeof o[0]==='object')arrs.push([pre,o]);else if(o.length)kv.push([pre,o.join(', ')]);return}
+  if(o&&typeof o==='object'){for(const[k,v]of Object.entries(o))walk(v,pre?pre+'.'+k:k,kv,arrs);return}
+  if(o!==null&&o!==undefined&&o!=='')kv.push([pre,o]);
+}
+const flatRow=o=>{const kv=[];walk(o,'',kv,[]);return Object.fromEntries(kv)};
+function extraHtml(ex){
+  const kv=[],arrs=[];walk(ex.data,'',kv,arrs);
+  const tbl=([name,a])=>{const rows=a.map(flatRow),cols=[...new Set(rows.flatMap(Object.keys))].slice(0,8);return`<h3 style="margin-top:12px">${esc(name||'History')}</h3><div class="tw"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`};
+  return`<p class="small muted">Fetched: ${fmt(ex.at)}</p><div class="grid info">${kv.slice(0,40).map(([k,v])=>`<div><b>${esc(k.split('.').slice(-2).join(' › '))}</b>${esc(v)}</div>`).join('')}</div>${arrs.map(tbl).join('')}`;
+}
+function pkDate(s){const m=String(s||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?$/);return m?new Date(Date.UTC(+m[1],m[2]-1,+m[3],(+m[4]||0)-5,+m[5]||0)).toISOString():parseDate(s)}
+async function act(fn,id,...a){
+  const btns=document.querySelectorAll('#app button');btns.forEach(b=>b.disabled=true);
+  try{DB.parcels[id]=JSON.parse(await run(fn,id,...a));}catch(e){fail(e)}
+  renderDetail(id);
+}
+function renderDetail(id){
+  const p=DB.parcels[id];document.title=(p?id+' · ':'')+'Parcel detail';
+  if(!p){$('#app').innerHTML='<div class="card empty">Ye tracking number data mein nahi mila.</div>';return}
+  const n=nextStep(p),w=waFor(p),r=p.status==='failed'?reasonOf(p):null,pay=p.payment,J=esc(JSON.stringify(p.id));
+  const hist=p.tclHistory&&p.tclHistory.length?p.tclHistory.map(x=>({at:pkDate(x.time)||p.trackedAt,status:normStatus(x.status),raw:x.status,reason:x.detail||''})):(p.history||[]);
+  const ev=[...hist.map(h=>({at:h.at,k:'h',h})),...(p.actions||[]).map(a=>({at:a.at,k:'a',a}))].sort((a,b)=>new Date(b.at)-new Date(a.at));
+  $('#app').innerHTML=`<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><div><div class="track" style="font-size:20px">${esc(p.id)}</div><div class="muted small">${esc(p.account)} · ${esc(p.courier)}${p.orderId?' · Order #'+esc(p.orderId):''}${p.loadSheet?' · Load sheet '+esc(p.loadSheet):''}</div></div>
+  <div style="text-align:right">${badge(p.status)}<div class="small" style="margin-top:4px">Same status: ${daysCell(p)} (since ${fmt(p.statusSince)})</div>${isStuck(p)||retMissing(p)?'<div class="flag">STUCK</div>':''}</div></div>
+  ${p.rawStatus?`<p class="small" style="margin:10px 0 0">Courier status: <b>${esc(p.rawStatus)}</b>${p.reason?` — Reason: <b>${esc(p.reason)}</b>`:''}</p>`:''}</div>
+  <div class="grid two" style="margin-top:0">
+  <div class="card"><h3>Order detail</h3><div class="grid info">
+   <div><b>Product</b>${esc(p.product||'-')}</div><div><b>COD</b>${rs(p.cod)}</div><div><b>Customer</b>${esc(p.customer||'-')}</div><div><b>Phone</b>${esc(p.phone||'-')}</div>
+   <div><b>City</b>${esc(p.city||'-')}</div><div><b>Booked</b>${fmtD(p.bookedAt)}</div><div style="grid-column:1/-1"><b>Address</b>${esc(p.address||'-')}</div>
+   ${p.notes?`<div style="grid-column:1/-1"><b>Rider note</b>${esc(p.notes)}</div>`:''}
+   <div><b>Delivery attempts</b>${p.attempts!=null?p.attempts:hist.filter(h=>h.status==='failed').length}</div><div><b>Last update</b>${fmt(p.lastSeen)}</div>
+   ${p.attemptLog&&p.attemptLog.length?`<div style="grid-column:1/-1"><b>Har attempt ka reason</b>${p.attemptLog.map((a,i)=>`${i+1}. ${esc(fmt(a.at))} — ${esc(a.r)}`).join('<br>')}</div>`:''}</div>
+   <div class="row" style="margin-top:12px">${w?`<a class="btn wa" href="${w}" target="_blank" rel="noopener">WhatsApp customer</a>`:''}${p.phone?`<a class="btn" href="tel:${esc(p.phone)}">Call</a>`:''}
+   <a class="btn" href="${esc(trackUrl(p))}" target="_blank" rel="noopener">Courier tracking ↗</a><button class="btn" onclick="copyC()">Copy complaint for TCL</button></div></div>
+  <div class="card"><h3>Ab kya karna hai</h3><div class="next"><b>${esc(n.t)}</b>${n.s.length?`<ol style="margin:6px 0 0;padding-left:18px">${n.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}</div>
+   ${r?`<p class="small muted">Reason category: ${esc(r.l)}</p>`:''}
+   <h3 style="margin-top:14px">Action log karein</h3><select id="actT" style="width:100%">${Object.values(ACT).map(a=>`<option>${esc(a)}</option>`).join('')}</select>
+   <textarea id="actN" rows="2" placeholder="Note (optional) — e.g. customer kal 2 baje available" style="width:100%;margin-top:6px"></textarea>
+   <button class="btn pri" style="margin-top:6px" onclick="act('logAction',${J},$('#actT').value,$('#actN').value)">Save action</button></div></div>
+  <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Tracking history & actions ${p.tclHistory?'<span class="badge s-transit">TCL live</span>':''}</h3><button class="btn pri" onclick="act('liveTrack',${J})">⟳ Live TCL tracking</button></div>${p.trackedAt?`<p class="small muted">Live history: ${fmt(p.trackedAt)}</p>`:''}
+  <ul class="tl" style="margin-top:10px">${ev.map(e=>e.k==='h'?`<li class="${e.h.status==='failed'?'f':e.h.status==='delivered'?'d':''}"><div>${badge(e.h.status)} <span class="small">${esc(e.h.raw||'')}</span></div>${e.h.reason?`<div class="small">Reason: ${esc(e.h.reason)}</div>`:''}<div class="small muted">${fmt(e.h.at)}</div></li>`:`<li class="act"><div><b>${esc(e.a.type)}</b></div>${e.a.note?`<div class="small">${esc(e.a.note)}</div>`:''}<div class="small muted">${fmt(e.a.at)}</div></li>`).join('')}</ul></div>
+  <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Payment (COD settlement)</h3><button class="btn" onclick="act('payStatus',${J})">💰 Check payment status</button></div>
+  ${pay?`<div class="grid info" style="margin-top:10px"><div><b>COD</b>${rs(pay.invoicePayment)}</div><div><b>Delivery charges</b>${rs(pay.deliveryCharges)}</div><div><b>GST + tax</b>${rs((+pay.gst||0)+(+pay.govtTax||0))}</div><div><b>Net payable</b>${rs(pay.netPayable)}</div><div><b>Payment</b><span class="${pay.paymentStatus==='Paid'?'s-delivered':'s-returning'}">${esc(pay.paymentStatus||'-')}</span></div><div><b>Settled</b>${esc(pay.settledDate||'-')}</div></div><p class="small muted">Checked: ${fmt(pay.at)}</p>`:'<p class="small muted">TCL se COD, charges aur payment ka status dekhne ke liye button dabayein.</p>'}</div>
+  ${p.courier==='PostEx'?`<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Direct PostEx detail</h3><button class="btn" onclick="act('fetchDirect',${J})">⟳ Fetch from PostEx</button></div>
+  <div style="margin-top:8px">${p.extra?extraHtml(p.extra):'<p class="small muted">PostEx token Settings → C mein daal kar yahan se rider / scan detail layein (optional).</p>'}</div></div>`:''}`;
+  window.copyC=()=>{const t=complaint(p);navigator.clipboard.writeText(t).then(()=>alert('Complaint copy ho gayi — TCL ke WhatsApp/email par paste karein.'),()=>prompt('Copy karein:',t))};
+}
+
+/* ---------- render ---------- */
+function render(){
+  renderHeader();
+  if(PARCEL){renderDetail(PARCEL);return}
+  document.title='Parcel control center';
+  $('#app').innerHTML=V[view]();
+  if(view==='parcels'){
+    const q=$('#q');if(q){q.oninput=()=>{F.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{render();const n=$('#q');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)}}
+    $('#fs')&&($('#fs').onchange=e=>{F.status=e.target.value;render()});
+    $('#fc')&&($('#fc').onchange=e=>{F.courier=e.target.value;render()});
+    $('#fx')&&($('#fx').onchange=e=>{F.special=e.target.value;render()});
+  }
+  if(view==='import'){bindImport();if(PEND)drawMap()}
+}
+refresh();
+</script>
 </body>
 </html>
