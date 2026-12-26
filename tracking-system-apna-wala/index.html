@@ -101,12 +101,12 @@ function normStatus(raw){
   const s=String(raw||'').toLowerCase();
   if(!s.trim())return'transit';
   if(/cancel/.test(s))return'cancelled';
-  if(/return(ed)?\s*(to|delivered to)\s*(shipper|merchant|vendor|seller)|returned|rts\b|rto\s*delivered|return\s*(delivered|received|completed)/.test(s))return'returned';
+  if(/return(ed)?\s*(to|delivered to)\s*(shipper|merchant|vendor|seller)|returned|rts\b|rto\s*delivered|return\s*(delivered|received|completed)|^\s*return\s*$/.test(s))return'returned';
   if(/return|rto\b|rts/.test(s))return'returning';
   if(/attempt|fail|undeliver|unsuccess|under\s*verif|not\s*deliver|under\s*review|refus|reject|not\s*available|unable|incomplete|unreach|hold|re-?schedul|not\s*respond|switch(ed)?\s*off/.test(s))return'failed';
   if(/merchant'?s?\s*warehouse|un-?dispatch/.test(s))return'booked';
   if(/deliver(ed)?\b/.test(s)&&!/out\s*for/.test(s))return'delivered';
-  if(/out\s*for\s*deliver|on\s*route|en\s*route|enroute|with\s*rider|rider\s*assign|ofd|for\s*delivery/.test(s))return'ofd';
+  if(/out\s*for\s*deliver|on\s*route|en[\s-]*route|enroute|with\s*rider|rider\s*assign|ofd|for\s*delivery/.test(s))return'ofd';
   if(/book|pending|unbook|created|ready|awaiting\s*pick|pickup\s*(request|pending)|order\s*placed/.test(s))return'booked';
   return'transit';
 }
